@@ -1,0 +1,47 @@
+# dependencies
+node_modules/
+
+# next
+.next/
+out/
+
+# environment
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# misc
+*.log
+coverage/
+dist/
+
+# uploaded files
+storage/
+storage/teacher-images/
+public/uploads/
+
+# packs PDF générés pour la vente
+exports/
+
+# journaux du deploiement Infomaniak
+.deploy-logs/
+.next.deploy-new/
+.next.deploy-old/
+dist-out/
+.deploy-npm-cache/
+
+# materiel de travail, hors du site
+etsy/calendrier-2027/
+**/_orig/
+GABARIT_PACKS.md
+scripts/generate_couleurs.py
+scripts/generate_couleurs_ronds.py
+
+# packs non valides pour le site
+public/assets/packs/couleurs/
+public/assets/packs/couleurs-ronds/
+public/assets/packs/formes/
+public/assets/packs/fruits/
+public/assets/packs/saisons/

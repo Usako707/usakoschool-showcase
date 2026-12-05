@@ -1,0 +1,845 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  teacher
+  parent
+  admin
+}
+
+enum VerificationMethod {
+  academic_email
+  school_proof
+  sponsorship
+}
+
+enum AgeGroup {
+  AGE_5_6
+  AGE_8_9
+}
+
+enum Grade {
+  MS
+  GS
+  CP
+  CE1
+  CE2
+}
+
+enum ResourceLevel {
+  Maternelle
+  CP
+  CE1
+  CE2
+  Mixte
+}
+
+enum ResourceSubject {
+  Addition
+  Soustraction
+  Multiplication
+  Couleurs
+  Mixte
+}
+
+enum ResourceTheme {
+  Fantasy
+  General
+}
+
+enum LexiconPackStatus {
+  draft
+  review
+  published
+  archived
+}
+
+enum LexiconAssetSource {
+  upload
+  ai
+}
+
+enum LexiconAssetStatus {
+  draft
+  approved
+  rejected
+}
+
+enum PrintableTemplateType {
+  cards
+  memory
+  domino
+  sorting
+}
+
+enum ResourceFileType {
+  pdf
+  zip
+  image
+}
+
+model User {
+  id                BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  email             String             @unique @db.VarChar(191)
+  passwordHash      String             @map("password_hash") @db.VarChar(255)
+  /// Incrémenté à la déconnexion (ou pour révoquer) : les jetons de session
+  /// signés avec une autre valeur sont refusés. Voir lib/auth/session-db.ts.
+  sessionVersion    Int                @default(0) @map("session_version")
+  role              UserRole           @default(teacher)
+  firstName         String?            @map("first_name") @db.VarChar(80)
+  lastName          String?            @map("last_name") @db.VarChar(80)
+  createdAt         DateTime           @default(now()) @map("created_at")
+  updatedAt         DateTime           @updatedAt @map("updated_at")
+  /// Quota d'envoi en octets. 50 Mo par defaut. L'abonnement Premium donne 1 Go (voir lib/upload-quota.ts).
+  uploadQuotaBytes  BigInt             @default(52428800) @map("upload_quota_bytes") @db.UnsignedBigInt
+  /// Identifiant client Stripe, rempli au premier abonnement Premium.
+  stripeCustomerId        String?   @unique(map: "uq_users_stripe_customer") @map("stripe_customer_id") @db.VarChar(255)
+  /// Identifiant de l'abonnement Premium Stripe en cours, s'il y en a un.
+  stripeSubscriptionId    String?   @unique(map: "uq_users_stripe_subscription") @map("stripe_subscription_id") @db.VarChar(255)
+  /// Statut Stripe : inactive, active, trialing, past_due, canceled, unpaid, incomplete...
+  premiumStatus           String    @default("inactive") @map("premium_status") @db.VarChar(32)
+  /// Fin de la periode en cours, fournie par Stripe (acces Premium jusqu'a cette date si annule).
+  premiumCurrentPeriodEnd DateTime? @map("premium_current_period_end")
+  studentProfiles   StudentProfile[]
+  classrooms        Classroom[]
+  createdResources  Resource[]
+  resourceDownloads ResourceDownload[]
+  forumBanned            Boolean   @default(false) @map("forum_banned")
+  forumModerationCount   Int       @default(0) @map("forum_moderation_count")
+  adminNote              String?   @map("admin_note") @db.Text
+  /// Adresse de connexion confirmée par un code reçu par e-mail. Sert à rattacher
+  /// au compte les achats faits sans compte avec la même adresse.
+  emailVerifiedAt            DateTime?            @map("email_verified_at")
+  emailCodeHash              String?              @map("email_code_hash") @db.VarChar(64)
+  emailCodeExpiresAt         DateTime?            @map("email_code_expires_at")
+  emailCodeAttempts          Int                  @default(0) @map("email_code_attempts")
+  verifiedAt                 DateTime?            @map("verified_at")
+  verificationMethod         VerificationMethod?  @map("verification_method")
+  verificationEmail          String?              @unique @map("verification_email") @db.VarChar(191)
+  verificationCodeHash       String?              @map("verification_code_hash") @db.VarChar(64)
+  verificationCodeExpiresAt  DateTime?            @map("verification_code_expires_at")
+  verificationCodeAttempts   Int                  @default(0) @map("verification_code_attempts")
+  pendingProofUrl            String?              @map("pending_proof_url") @db.VarChar(255)
+  pendingProofName           String?              @map("pending_proof_name") @db.VarChar(180)
+  pendingProofNote           String?              @map("pending_proof_note") @db.VarChar(240)
+  pendingProofSubmittedAt    DateTime?            @map("pending_proof_submitted_at")
+  sponsoredByUserId          BigInt?              @map("sponsored_by_user_id") @db.UnsignedBigInt
+  sponsor                    User?                @relation("UserSponsor", fields: [sponsoredByUserId], references: [id], onDelete: SetNull)
+  sponsoredTeachers          User[]               @relation("UserSponsor")
+  forumTopics       ForumTopic[]
+  forumComments     ForumComment[]
+  forumReports      ForumReport[]
+  forumTopicLikes    ForumTopicLike[]
+  forumCommentLikes  ForumCommentLike[]
+  lexiconPacks      LexiconPack[]
+  lexiconAssets     LexiconAsset[]
+  packExports       PackPrintableExport[]
+  contactRequestsSent     ContactRequest[]     @relation("ContactRequestFrom")
+  contactRequestsReceived ContactRequest[]     @relation("ContactRequestTo")
+  contactsOwned           Contact[]            @relation("ContactOwner")
+  contactsReceived        Contact[]            @relation("ContactPeer")
+  contactGroups           ContactGroup[]
+  contactGroupMemberships ContactGroupMember[]
+  notificationsReceived   Notification[]       @relation("NotificationRecipient")
+  notificationsActed      Notification[]       @relation("NotificationActor")
+  resourceSharesSent      ResourceShare[]      @relation("ResourceShareAuthor")
+  resourceSharesReceived  ResourceShare[]      @relation("ResourceShareRecipient")
+  senderTrustsOwned       SenderTrust[]        @relation("TrustRecipient")
+  senderTrustsAbout       SenderTrust[]        @relation("TrustSender")
+  rateLimitEvents         RateLimitEvent[]
+  ficheCreations          TeacherCreation[]
+  teacherImages           TeacherImage[]
+  storedUploads           TeacherStoredUpload[]
+  readyPdfPurchases       ReadyPdfPackPurchase[]
+  schoolSubscriptionsOwned SchoolSubscription[] @relation("SchoolSubscriptionOwner")
+  schoolMemberships        SchoolMember[]       @relation("SchoolMemberUser")
+  adminGrants              AdminGrant[]         @relation("AdminGrantUser")
+
+  @@index([verifiedAt], map: "idx_users_verified_at")
+  @@index([pendingProofSubmittedAt], map: "idx_users_pending_proof")
+  @@index([sponsoredByUserId], map: "idx_users_sponsor")
+  @@map("users")
+}
+
+model StudentProfile {
+  id            BigInt                @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId   BigInt                @map("owner_user_id") @db.UnsignedBigInt
+  displayName   String                @map("display_name") @db.VarChar(80)
+  avatarCode    String?               @map("avatar_code") @db.VarChar(60)
+  ageGroup      AgeGroup              @map("age_group")
+  grade         Grade?
+  createdAt     DateTime              @default(now()) @map("created_at")
+  updatedAt     DateTime              @updatedAt @map("updated_at")
+  ownerUser     User                  @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  classMembers  ClassroomMember[]
+
+  @@index([ownerUserId], map: "idx_student_profiles_owner")
+  @@map("student_profiles")
+}
+
+model Classroom {
+  id          BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId BigInt            @map("owner_user_id") @db.UnsignedBigInt
+  name        String            @db.VarChar(120)
+  description String?           @db.VarChar(255)
+  createdAt   DateTime          @default(now()) @map("created_at")
+  updatedAt   DateTime          @updatedAt @map("updated_at")
+  ownerUser   User              @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members     ClassroomMember[]
+
+  @@unique([ownerUserId, name], map: "uq_classrooms_owner_name")
+  @@index([ownerUserId], map: "idx_classrooms_owner")
+  @@map("classrooms")
+}
+
+model ClassroomMember {
+  id              BigInt        @id @default(autoincrement()) @db.UnsignedBigInt
+  classroomId     BigInt        @map("classroom_id") @db.UnsignedBigInt
+  studentProfileId BigInt       @map("student_profile_id") @db.UnsignedBigInt
+  assignedAt      DateTime      @default(now()) @map("assigned_at")
+  classroom       Classroom     @relation(fields: [classroomId], references: [id], onDelete: Cascade)
+  studentProfile  StudentProfile @relation(fields: [studentProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([classroomId, studentProfileId], map: "uq_classroom_members")
+  @@index([classroomId], map: "idx_classroom_members_class")
+  @@index([studentProfileId], map: "idx_classroom_members_student")
+  @@map("classroom_members")
+}
+
+model Resource {
+  id           BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  slug         String               @unique @db.VarChar(120)
+  title        String               @db.VarChar(180)
+  description  String?              @db.Text
+  level        ResourceLevel
+  subject      ResourceSubject
+  theme        ResourceTheme        @default(Fantasy)
+  fileUrl      String               @map("file_url") @db.VarChar(255)
+  fileType     ResourceFileType     @default(pdf) @map("file_type")
+  isPublished  Boolean              @default(false) @map("is_published")
+  createdBy    BigInt               @map("created_by") @db.UnsignedBigInt
+  publishedAt  DateTime?            @map("published_at")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  author        User                 @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  downloads     ResourceDownload[]
+  shares        ResourceShare[]
+  notifications Notification[]
+
+  @@index([level, subject], map: "idx_resources_level_subject")
+  @@index([createdBy], map: "idx_resources_created_by")
+  @@map("resources")
+}
+
+model PackSubject {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(120)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("pack_subjects")
+}
+
+model LexiconPack {
+  id          BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  slug        String            @unique @db.VarChar(160)
+  title       String            @db.VarChar(180)
+  description String?           @db.Text
+  level       ResourceLevel
+  subject     String            @db.VarChar(120)
+  theme       ResourceTheme     @default(Fantasy)
+  status           LexiconPackStatus @default(draft)
+  isReadyMade      Boolean           @default(false) @map("is_ready_made")
+  forkedFromPackId BigInt?           @map("forked_from_pack_id") @db.UnsignedBigInt
+  createdBy        BigInt            @map("created_by") @db.UnsignedBigInt
+  publishedAt      DateTime?         @map("published_at")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  author           User              @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  forkedFrom       LexiconPack?      @relation("LexiconPackFork", fields: [forkedFromPackId], references: [id], onDelete: SetNull)
+  forks            LexiconPack[]     @relation("LexiconPackFork")
+  items            LexiconItem[]
+  exports          PackPrintableExport[]
+
+  @@index([createdBy], map: "idx_lexicon_packs_created_by")
+  @@index([status], map: "idx_lexicon_packs_status")
+  @@index([level, subject], map: "idx_lexicon_packs_level_subject")
+  @@index([isReadyMade, status], map: "idx_lexicon_packs_ready_made")
+  @@index([forkedFromPackId], map: "idx_lexicon_packs_forked_from")
+  @@map("lexicon_packs")
+}
+
+model LexiconItem {
+  id         BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  packId     BigInt         @map("pack_id") @db.UnsignedBigInt
+  label      String         @db.VarChar(120)
+  phonetic   String?        @db.VarChar(120)
+  hint       String?        @db.VarChar(255)
+  sortOrder  Int            @default(0) @map("sort_order") @db.UnsignedSmallInt
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  pack       LexiconPack    @relation(fields: [packId], references: [id], onDelete: Cascade)
+  assets     LexiconAsset[]
+
+  @@index([packId], map: "idx_lexicon_items_pack")
+  @@index([packId, sortOrder], map: "idx_lexicon_items_pack_order")
+  @@map("lexicon_items")
+}
+
+model LexiconAsset {
+  id         BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  itemId     BigInt             @map("item_id") @db.UnsignedBigInt
+  source     LexiconAssetSource
+  status     LexiconAssetStatus @default(draft)
+  imageUrl   String             @map("image_url") @db.VarChar(255)
+  prompt     String?            @db.Text
+  createdBy  BigInt             @map("created_by") @db.UnsignedBigInt
+  createdAt  DateTime           @default(now()) @map("created_at")
+  updatedAt  DateTime           @updatedAt @map("updated_at")
+  item       LexiconItem        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  author     User               @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+
+  @@index([itemId], map: "idx_lexicon_assets_item")
+  @@index([createdBy], map: "idx_lexicon_assets_created_by")
+  @@index([status], map: "idx_lexicon_assets_status")
+  @@map("lexicon_assets")
+}
+
+model PackPrintableExport {
+  id           BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  packId       BigInt               @map("pack_id") @db.UnsignedBigInt
+  templateType PrintableTemplateType @map("template_type")
+  pdfUrl        String              @map("pdf_url") @db.VarChar(255)
+  generatedBy   BigInt              @map("generated_by") @db.UnsignedBigInt
+  generatedAt   DateTime            @default(now()) @map("generated_at")
+  pack          LexiconPack         @relation(fields: [packId], references: [id], onDelete: Cascade)
+  author        User                @relation(fields: [generatedBy], references: [id], onDelete: Restrict)
+
+  @@index([packId], map: "idx_pack_exports_pack")
+  @@index([generatedBy], map: "idx_pack_exports_generated_by")
+  @@index([generatedAt], map: "idx_pack_exports_generated_at")
+  @@map("pack_printable_exports")
+}
+
+model ResourceDownload {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  resourceId   BigInt   @map("resource_id") @db.UnsignedBigInt
+  userId       BigInt   @map("user_id") @db.UnsignedBigInt
+  downloadedAt DateTime @default(now()) @map("downloaded_at")
+  resource     Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([resourceId], map: "idx_resource_downloads_resource")
+  @@index([userId], map: "idx_resource_downloads_user")
+  @@index([downloadedAt], map: "idx_resource_downloads_date")
+  @@map("resource_downloads")
+}
+
+model ForumCategory {
+  id          BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  slug        String       @unique @db.VarChar(120)
+  name        String       @db.VarChar(120)
+  description String?      @db.VarChar(255)
+  sortOrder   Int          @default(0) @map("sort_order")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  updatedAt   DateTime     @updatedAt @map("updated_at")
+  topics      ForumTopic[]
+
+  @@index([sortOrder], map: "idx_forum_categories_sort")
+  @@map("forumcategory")
+}
+
+model ForumTopic {
+  id                  BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  slug                String       @unique @db.VarChar(180)
+  title               String       @db.VarChar(180)
+  description         String       @db.Text
+  attachmentUrl       String?      @map("attachment_url") @db.VarChar(255)
+  attachmentFileName  String?      @map("attachment_file_name") @db.VarChar(180)
+  attachmentFileType  ResourceFileType? @map("attachment_file_type")
+  categoryId          BigInt?      @map("category_id") @db.UnsignedBigInt
+  createdBy           BigInt       @map("created_by") @db.UnsignedBigInt
+  createdAt           DateTime     @default(now()) @map("created_at")
+  updatedAt           DateTime     @updatedAt @map("updated_at")
+  category            ForumCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  author              User         @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  comments            ForumComment[]
+  reports             ForumReport[]
+  likes               ForumTopicLike[]
+
+  @@index([categoryId], map: "idx_forum_topics_category")
+  @@index([createdBy], map: "idx_forum_topics_created_by")
+  @@index([createdAt], map: "idx_forum_topics_created_at")
+}
+
+model ForumTopicLike {
+  id       BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  topicId  BigInt  @map("topic_id") @db.UnsignedBigInt
+  userId   BigInt  @map("user_id") @db.UnsignedBigInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  topic ForumTopic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  user  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([topicId, userId], map: "uq_forum_topic_like")
+  @@index([topicId], map: "idx_forum_topic_likes_topic")
+  @@index([userId], map: "idx_forum_topic_likes_user")
+}
+
+model ForumComment {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  topicId    BigInt   @map("topic_id") @db.UnsignedBigInt
+  createdBy  BigInt   @map("created_by") @db.UnsignedBigInt
+  content    String   @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+  topic      ForumTopic    @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  author     User          @relation(fields: [createdBy], references: [id], onDelete: Restrict)
+  likes      ForumCommentLike[]
+  reports    ForumReport[]
+
+  @@index([topicId], map: "idx_forum_comments_topic")
+  @@index([createdBy], map: "idx_forum_comments_created_by")
+  @@index([createdAt], map: "idx_forum_comments_created_at")
+}
+
+model ForumCommentLike {
+  id       BigInt  @id @default(autoincrement()) @db.UnsignedBigInt
+  commentId BigInt  @map("comment_id") @db.UnsignedBigInt
+  userId   BigInt  @map("user_id") @db.UnsignedBigInt
+  createdAt DateTime @default(now()) @map("created_at")
+
+  comment ForumComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId], map: "uq_forum_comment_like")
+  @@index([commentId], map: "idx_forum_comment_likes_comment")
+  @@index([userId], map: "idx_forum_comment_likes_user")
+}
+
+model ForumReport {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  topicId    BigInt   @map("topic_id") @db.UnsignedBigInt
+  commentId  BigInt?  @map("comment_id") @db.UnsignedBigInt
+  reporterId BigInt   @map("reporter_id") @db.UnsignedBigInt
+  reason     String?  @map("reason") @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+  topic      ForumTopic   @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  comment    ForumComment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+
+  @@unique([topicId, reporterId], map: "uq_forum_report")
+  @@index([topicId], map: "idx_forum_reports_topic")
+  @@index([commentId], map: "idx_forum_reports_comment")
+  @@index([reporterId], map: "idx_forum_reports_reporter")
+  @@index([createdAt], map: "idx_forum_reports_created_at")
+}
+
+enum ContactRequestStatus {
+  pending
+  accepted
+  declined
+}
+
+enum NotificationType {
+  contact_request
+  contact_accepted
+  contact_declined
+  resource_shared
+  resource_share_request
+  resource_share_accepted
+  account_verified
+}
+
+enum ResourceShareStatus {
+  pending
+  accepted
+  declined
+}
+
+enum SenderTrustStatus {
+  trusted
+  blocked
+}
+
+enum FicheTool {
+  vocabulaire
+  gommettes
+  progres
+  emploi_du_temps
+}
+
+model ContactRequest {
+  id            BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  fromUserId    BigInt               @map("from_user_id") @db.UnsignedBigInt
+  toUserId      BigInt               @map("to_user_id") @db.UnsignedBigInt
+  status        ContactRequestStatus @default(pending)
+  createdAt     DateTime             @default(now()) @map("created_at")
+  updatedAt     DateTime             @updatedAt @map("updated_at")
+  fromUser      User                 @relation("ContactRequestFrom", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser        User                 @relation("ContactRequestTo", fields: [toUserId], references: [id], onDelete: Cascade)
+  notifications Notification[]
+
+  @@unique([fromUserId, toUserId], map: "uq_contact_requests_pair")
+  @@index([toUserId, status], map: "idx_contact_requests_recipient")
+  @@map("contact_requests")
+}
+
+model Contact {
+  id            BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  userId        BigInt   @map("user_id") @db.UnsignedBigInt
+  contactUserId BigInt   @map("contact_user_id") @db.UnsignedBigInt
+  createdAt     DateTime @default(now()) @map("created_at")
+  user          User     @relation("ContactOwner", fields: [userId], references: [id], onDelete: Cascade)
+  contactUser   User     @relation("ContactPeer", fields: [contactUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, contactUserId], map: "uq_contacts_pair")
+  @@index([userId], map: "idx_contacts_user")
+  @@index([contactUserId], map: "idx_contacts_peer")
+  @@map("contacts")
+}
+
+model ContactGroup {
+  id          BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId BigInt               @map("owner_user_id") @db.UnsignedBigInt
+  name        String               @db.VarChar(120)
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+  owner       User                 @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members     ContactGroupMember[]
+  shares      ResourceShare[]
+
+  @@unique([ownerUserId, name], map: "uq_contact_groups_owner_name")
+  @@index([ownerUserId], map: "idx_contact_groups_owner")
+  @@map("contact_groups")
+}
+
+model ContactGroupMember {
+  id        BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  groupId   BigInt       @map("group_id") @db.UnsignedBigInt
+  userId    BigInt       @map("user_id") @db.UnsignedBigInt
+  createdAt DateTime     @default(now()) @map("created_at")
+  group     ContactGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, userId], map: "uq_contact_group_members")
+  @@index([userId], map: "idx_contact_group_members_user")
+  @@map("contact_group_members")
+}
+
+model Notification {
+  id               BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  userId           BigInt            @map("user_id") @db.UnsignedBigInt
+  type             NotificationType
+  title            String            @db.VarChar(180)
+  body             String?           @db.VarChar(500)
+  readAt           DateTime?         @map("read_at")
+  actorUserId      BigInt?           @map("actor_user_id") @db.UnsignedBigInt
+  contactRequestId BigInt?           @map("contact_request_id") @db.UnsignedBigInt
+  resourceId       BigInt?           @map("resource_id") @db.UnsignedBigInt
+  createdAt        DateTime          @default(now()) @map("created_at")
+  recipient        User              @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  actor            User?             @relation("NotificationActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  contactRequest   ContactRequest?   @relation(fields: [contactRequestId], references: [id], onDelete: SetNull)
+  resource         Resource?         @relation(fields: [resourceId], references: [id], onDelete: SetNull)
+
+  @@index([userId, readAt], map: "idx_notifications_user_read")
+  @@index([userId, createdAt], map: "idx_notifications_user_created")
+  @@index([actorUserId], map: "idx_notifications_actor")
+  @@index([contactRequestId], map: "idx_notifications_contact_request")
+  @@index([resourceId], map: "idx_notifications_resource")
+  @@map("notifications")
+}
+
+model ResourceShare {
+  id                BigInt              @id @default(autoincrement()) @db.UnsignedBigInt
+  resourceId        BigInt              @map("resource_id") @db.UnsignedBigInt
+  sharedByUserId    BigInt              @map("shared_by_user_id") @db.UnsignedBigInt
+  sharedWithUserId  BigInt              @map("shared_with_user_id") @db.UnsignedBigInt
+  sharedWithGroupId BigInt?             @map("shared_with_group_id") @db.UnsignedBigInt
+  status            ResourceShareStatus @default(pending)
+  respondedAt       DateTime?           @map("responded_at")
+  createdAt         DateTime            @default(now()) @map("created_at")
+  resource          Resource            @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  sharedBy          User                @relation("ResourceShareAuthor", fields: [sharedByUserId], references: [id], onDelete: Cascade)
+  sharedWithUser    User                @relation("ResourceShareRecipient", fields: [sharedWithUserId], references: [id], onDelete: Cascade)
+  sharedWithGroup   ContactGroup?       @relation(fields: [sharedWithGroupId], references: [id], onDelete: SetNull)
+
+  @@unique([resourceId, sharedWithUserId], map: "uq_resource_shares_user")
+  @@index([sharedByUserId], map: "idx_resource_shares_author")
+  @@index([sharedWithUserId, status], map: "idx_resource_shares_recipient_status")
+  @@index([sharedWithGroupId], map: "idx_resource_shares_group")
+  @@map("resource_shares")
+}
+
+model SenderTrust {
+  id              BigInt            @id @default(autoincrement()) @db.UnsignedBigInt
+  recipientUserId BigInt            @map("recipient_user_id") @db.UnsignedBigInt
+  senderUserId    BigInt            @map("sender_user_id") @db.UnsignedBigInt
+  status          SenderTrustStatus
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+  recipient       User              @relation("TrustRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  sender          User              @relation("TrustSender", fields: [senderUserId], references: [id], onDelete: Cascade)
+
+  @@unique([recipientUserId, senderUserId], map: "uq_sender_trusts_pair")
+  @@index([senderUserId], map: "idx_sender_trusts_sender")
+  @@map("sender_trusts")
+}
+
+model TeacherCreation {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId BigInt   @map("owner_user_id") @db.UnsignedBigInt
+  tool        FicheTool
+  name        String   @db.VarChar(80)
+  config      Json
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  owner       User     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, tool, updatedAt], map: "idx_teacher_creations_owner_tool")
+  @@map("teacher_creations")
+}
+
+model TeacherImage {
+  id          String   @id @db.VarChar(40)
+  ownerUserId BigInt   @map("owner_user_id") @db.UnsignedBigInt
+  extension   String   @db.VarChar(8)
+  mimeType    String   @map("mime_type") @db.VarChar(40)
+  byteSize    Int      @map("byte_size") @db.UnsignedInt
+  createdAt   DateTime @default(now()) @map("created_at")
+  owner       User     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId, createdAt], map: "idx_teacher_images_owner")
+  @@map("teacher_images")
+}
+
+// Fichiers envoyes par une maitresse (ressources et images de packs).
+// Une URL ne compte qu'une fois. Le plafond est users.upload_quota_bytes.
+model TeacherStoredUpload {
+  id          BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId BigInt   @map("owner_user_id") @db.UnsignedBigInt
+  fileUrl     String   @unique @map("file_url") @db.VarChar(255)
+  byteSize    Int      @map("byte_size") @db.UnsignedInt
+  createdAt   DateTime @default(now()) @map("created_at")
+  owner       User     @relation(fields: [ownerUserId], references: [id], onDelete: Cascade)
+
+  @@index([ownerUserId], map: "idx_teacher_stored_uploads_owner")
+  @@map("teacher_stored_uploads")
+}
+
+model RateLimitEvent {
+  id         BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  action     String   @db.VarChar(40)
+  userId     BigInt?  @map("user_id") @db.UnsignedBigInt
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([action, userId, createdAt], map: "idx_rate_limit_user")
+  @@index([action, ipAddress, createdAt], map: "idx_rate_limit_ip")
+  @@index([createdAt], map: "idx_rate_limit_created")
+  @@map("rate_limit_events")
+}
+
+// Packs PDF prêts à imprimer, gérés depuis /admin/pdf-prets.
+// priceCents null : prix à venir. Les PDF sont dans ReadyPdfPackFile (un ou plusieurs).
+// pdfFileKey : ancien PDF unique, gardé pour la reprise des données, plus lu par le site.
+// previewKeys : tableau JSON de clés d'aperçu (chemin /pdf-prets/... ou fichier déposé).
+model ReadyPdfPack {
+  id           BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  slug         String             @unique(map: "uq_ready_pdf_packs_slug") @db.VarChar(120)
+  title        String             @db.VarChar(160)
+  level        String             @db.VarChar(60)
+  description  String             @db.Text
+  pagesLabel   String?            @map("pages_label") @db.VarChar(120)
+  priceCents   Int?               @map("price_cents") @db.UnsignedInt
+  visible      Boolean            @default(true)
+  sortOrder    Int                @default(0) @map("sort_order")
+  pdfFileKey   String?            @map("pdf_file_key") @db.VarChar(255)
+  previewKeys  Json               @map("preview_keys")
+  // Groupe de niveaux (même thème en PS, MS, GS...) : une seule fiche produit en boutique.
+  groupId      BigInt?            @map("group_id") @db.UnsignedBigInt
+  groupOrder   Int                @default(0) @map("group_order")
+  // Nom du niveau sur la vignette ("Petite section"). Vide : déduit du niveau.
+  variantLabel String?            @map("variant_label") @db.VarChar(60)
+  // Ancien lot : pack séparé avec ses propres PDF. Remplacé par le prix du lot
+  // du groupe (ReadyPdfPackGroup.bundlePriceCents), gardé pour les données existantes.
+  groupBundle  Boolean            @default(false) @map("group_bundle")
+  createdAt    DateTime           @default(now()) @map("created_at")
+  updatedAt    DateTime           @updatedAt @map("updated_at")
+  files        ReadyPdfPackFile[]
+  group        ReadyPdfPackGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  purchases    ReadyPdfPackPurchase[]
+  purchaseItems ReadyPdfPackPurchaseItem[]
+
+  @@index([visible, sortOrder], map: "idx_ready_pdf_packs_visible_order")
+  @@index([groupId, groupOrder], map: "idx_ready_pdf_packs_group_order")
+  @@map("ready_pdf_packs")
+}
+
+// Groupe de niveaux : plusieurs packs du même thème à des niveaux différents,
+// affichés comme une seule fiche produit avec une vignette par niveau.
+// Supprimer un groupe ne supprime pas ses packs (group_id repasse à NULL).
+model ReadyPdfPackGroup {
+  id        BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  slug      String         @unique(map: "uq_ready_pdf_pack_groups_slug") @db.VarChar(120)
+  title     String         @db.VarChar(160)
+  // Prix du lot de tous les niveaux, en centimes. NULL : pas de lot proposé.
+  bundlePriceCents Int?    @map("bundle_price_cents") @db.UnsignedInt
+  createdAt DateTime       @default(now()) @map("created_at")
+  updatedAt DateTime       @updatedAt @map("updated_at")
+  packs     ReadyPdfPack[]
+  purchases ReadyPdfPackPurchase[]
+
+  @@map("ready_pdf_pack_groups")
+}
+
+// Un PDF téléchargeable d'un pack prêt (fichier privé hors de public/).
+model ReadyPdfPackFile {
+  id          BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  packId      BigInt       @map("pack_id") @db.UnsignedBigInt
+  displayName String       @map("display_name") @db.VarChar(160)
+  fileKey     String       @unique(map: "uq_ready_pdf_pack_files_key") @map("file_key") @db.VarChar(255)
+  sortOrder   Int          @default(0) @map("sort_order")
+  createdAt   DateTime     @default(now()) @map("created_at")
+  pack        ReadyPdfPack @relation(fields: [packId], references: [id], onDelete: Cascade)
+
+  @@index([packId, sortOrder], map: "idx_ready_pdf_pack_files_pack_order")
+  @@map("ready_pdf_pack_files")
+}
+
+// Achat d'un pack PDF pret, enregistre par le webhook Stripe (mode test).
+// stripeSessionId unique : le meme paiement n'est ecrit qu'une fois.
+// userId facultatif : achat invite, ou rattache plus tard au compte du meme e-mail.
+// Point d'extension : un futur lot pourra debloquer d'autres packs via une table d'inclusion ;
+// le controle d'acces passe par packsGrantedByPurchase (lib/packs/ready-pdf-purchases.ts).
+model ReadyPdfPackPurchase {
+  id              BigInt       @id @default(autoincrement()) @db.UnsignedBigInt
+  stripeSessionId String       @unique(map: "uq_ready_pdf_purchases_session") @map("stripe_session_id") @db.VarChar(255)
+  // Pack acheté seul. NULL pour un lot de groupe (packs débloqués dans items).
+  packId          BigInt?      @map("pack_id") @db.UnsignedBigInt
+  // Lot de tous les niveaux : groupe acheté (historique). NULL pour un pack seul.
+  bundleGroupId   BigInt?      @map("bundle_group_id") @db.UnsignedBigInt
+  email           String       @map("email") @db.VarChar(191)
+  userId          BigInt?      @map("user_id") @db.UnsignedBigInt
+  amountCents     Int          @map("amount_cents") @db.UnsignedInt
+  createdAt       DateTime     @default(now()) @map("created_at")
+  pack            ReadyPdfPack? @relation(fields: [packId], references: [id], onDelete: Restrict)
+  bundleGroup     ReadyPdfPackGroup? @relation(fields: [bundleGroupId], references: [id], onDelete: SetNull)
+  user            User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items           ReadyPdfPackPurchaseItem[]
+
+  @@index([email], map: "idx_ready_pdf_purchases_email")
+  @@index([userId, createdAt], map: "idx_ready_pdf_purchases_user")
+  @@index([bundleGroupId], map: "idx_ready_pdf_purchases_bundle_group")
+  @@map("ready_pdf_pack_purchases")
+}
+
+// Packs débloqués par un achat de lot, figés au moment du paiement.
+model ReadyPdfPackPurchaseItem {
+  id         BigInt               @id @default(autoincrement()) @db.UnsignedBigInt
+  purchaseId BigInt               @map("purchase_id") @db.UnsignedBigInt
+  packId     BigInt               @map("pack_id") @db.UnsignedBigInt
+  sortOrder  Int                  @default(0) @map("sort_order")
+  purchase   ReadyPdfPackPurchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  pack       ReadyPdfPack         @relation(fields: [packId], references: [id], onDelete: Restrict)
+
+  @@unique([purchaseId, packId], map: "uq_ready_pdf_purchase_items_pack")
+  @@index([packId], map: "idx_ready_pdf_purchase_items_pack")
+  @@map("ready_pdf_pack_purchase_items")
+}
+
+// Accès offert par une administratrice, sans passer par Stripe : Premium
+// gratuit (kind "premium") ou pack PDF prêt gratuit (kind "pack", packId).
+// Révocable : revokedAt est rempli, la ligne reste pour l'historique.
+// userId a une clé étrangère (suppression en cascade avec le compte : pas de ligne
+// orpheline). packId n'en a pas : un pack supprimé est simplement ignoré.
+model AdminGrant {
+  id           BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  userId       BigInt    @map("user_id") @db.UnsignedBigInt
+  kind         String    @db.VarChar(16)
+  packId       BigInt?   @map("pack_id") @db.UnsignedBigInt
+  // Fin de l'accès offert. NULL : sans limite de durée.
+  expiresAt    DateTime? @map("expires_at")
+  reason       String    @db.VarChar(240)
+  grantedById  BigInt    @map("granted_by_id") @db.UnsignedBigInt
+  createdAt    DateTime  @default(now()) @map("created_at")
+  revokedAt    DateTime? @map("revoked_at")
+  revokedById  BigInt?   @map("revoked_by_id") @db.UnsignedBigInt
+  revokeReason String?   @map("revoke_reason") @db.VarChar(240)
+  user         User      @relation("AdminGrantUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt], map: "idx_admin_grants_user")
+  @@index([kind, revokedAt], map: "idx_admin_grants_kind")
+  @@map("admin_grants")
+}
+
+// Journal des actions sensibles de l'administration : qui, quoi, quand, pour qui.
+// Jamais modifié ni supprimé par l'application.
+model AdminAuditLog {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  actorId      BigInt   @map("actor_id") @db.UnsignedBigInt
+  actorEmail   String   @map("actor_email") @db.VarChar(191)
+  action       String   @db.VarChar(48)
+  targetUserId BigInt?  @map("target_user_id") @db.UnsignedBigInt
+  targetEmail  String?  @map("target_email") @db.VarChar(191)
+  details      Json
+  ipAddress    String?  @map("ip_address") @db.VarChar(64)
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt], map: "idx_admin_audit_created")
+  @@index([targetUserId, createdAt], map: "idx_admin_audit_target")
+  @@map("admin_audit_logs")
+}
+
+// Abonnement de groupe École : facturé au siège via Stripe, partagé entre collègues enseignantes.
+model SchoolSubscription {
+  id                       BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  ownerUserId              BigInt         @map("owner_user_id") @db.UnsignedBigInt
+  schoolName               String         @map("school_name") @db.VarChar(160)
+  seatCount                Int            @default(2) @map("seat_count")
+  /// Si vrai, la référente occupe un siège Premium. Si faux, elle gère l'école sans place.
+  ownerTakesSeat           Boolean        @default(true) @map("owner_takes_seat")
+  stripeCustomerId         String?        @map("stripe_customer_id") @db.VarChar(255)
+  stripeSubscriptionId     String?        @unique(map: "uq_school_subs_stripe_subscription") @map("stripe_subscription_id") @db.VarChar(255)
+  stripeSubscriptionItemId String?        @map("stripe_subscription_item_id") @db.VarChar(255)
+  status                   String         @default("inactive") @db.VarChar(32)
+  currentPeriodEnd         DateTime?      @map("current_period_end")
+  inviteCode               String?        @unique(map: "uq_school_subs_invite_code") @map("invite_code") @db.VarChar(64)
+  createdAt                DateTime       @default(now()) @map("created_at")
+  updatedAt                DateTime       @updatedAt @map("updated_at")
+  owner                    User           @relation("SchoolSubscriptionOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members                  SchoolMember[]
+
+  @@index([ownerUserId], map: "idx_school_subs_owner")
+  @@index([stripeCustomerId], map: "idx_school_subs_customer")
+  @@map("school_subscriptions")
+}
+
+model SchoolMember {
+  id              BigInt             @id @default(autoincrement()) @db.UnsignedBigInt
+  schoolId        BigInt             @map("school_id") @db.UnsignedBigInt
+  userId          BigInt?            @map("user_id") @db.UnsignedBigInt
+  invitedEmail    String?            @map("invited_email") @db.VarChar(191)
+  inviteToken     String?            @unique(map: "uq_school_members_invite_token") @map("invite_token") @db.VarChar(64)
+  role            String             @default("member") @db.VarChar(16)
+  status          String             @default("pending") @db.VarChar(16)
+  invitedByUserId BigInt?            @map("invited_by_user_id") @db.UnsignedBigInt
+  joinedAt        DateTime?          @map("joined_at")
+  createdAt        DateTime           @default(now()) @map("created_at")
+  school          SchoolSubscription @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user            User?              @relation("SchoolMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([schoolId, userId], map: "uq_school_members_school_user")
+  @@unique([schoolId, invitedEmail], map: "uq_school_members_school_email")
+  @@index([userId, status], map: "idx_school_members_user_status")
+  @@index([invitedEmail], map: "idx_school_members_email")
+  @@map("school_members")
+}
+

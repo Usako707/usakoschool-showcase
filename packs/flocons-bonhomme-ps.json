@@ -1,0 +1,17 @@
+{
+  "slug": "flocons-bonhomme-ps",
+  "title": "Flocons et bonhomme de neige",
+  "subtitle": "Petite section",
+  "themeId": "noel",
+  "levelId": "PS",
+  "themeLabel": "Flocons et bonhomme de neige",
+  "focus": "hiver",
+  "numberMax": 5,
+  "wordIds": [
+    "noel-flocon",
+    "noel-neige",
+    "noel-bonnet",
+    "noel-sapin"
+  ],
+  "seed": 101
+}

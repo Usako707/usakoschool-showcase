@@ -1,0 +1,108 @@
+# Construit le site Next sur GitHub, puis publie le resultat sur la branche dist.
+# Le Build Infomaniak ne lance plus `next build` (trop gourmand pour la limite
+# memoire du site) : il recupere dist avec scripts/infomaniak-deploy.sh.
+# Meme principe que PixelSecret.
+
+name: Publier le build
+
+on:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+# Lecture par defaut. Seul le job publish peut pousser (branche dist),
+# avec GITHUB_TOKEN. Aucun secret du serveur n'est necessaire ici.
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-dist-master
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build Next
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Next fige les NEXT_PUBLIC_* AU BUILD, cote serveur comme cote navigateur.
+      # next.config.ts lit aussi SITE_NOINDEX et NEXT_PUBLIC_SITE_URL au build
+      # pour l'en-tete X-Robots-Tag. Variables du depot (Settings, Secrets and
+      # variables, Actions, onglet Variables) : ce ne sont pas des secrets.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+      SITE_NOINDEX: ${{ vars.SITE_NOINDEX }}
+      NEXT_TELEMETRY_DISABLED: "1"
+      # Runner GitHub : 4 coeurs et 16 Go, pas besoin du mode econome.
+      NEXT_BUILD_CPUS: "4"
+      NEXT_BUILD_HEAP_MB: "4096"
+    steps:
+      - name: Uniquement master
+        if: github.ref != 'refs/heads/master'
+        run: |
+          echo "La publication dist ne part que de master (ref actuelle : ${GITHUB_REF})."
+          exit 1
+
+      - name: Variables de build presentes
+        run: |
+          if [ -z "${NEXT_PUBLIC_SITE_URL}" ]; then
+            echo "Variable de depot NEXT_PUBLIC_SITE_URL absente."
+            echo "Sans elle, le site serait construit avec http://localhost:3000 (canonical, Open Graph, sitemap, Stripe)."
+            exit 1
+          fi
+          echo "NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}"
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: Prisma generate
+        run: npx prisma generate
+
+      - name: Tests
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Preparer le dossier dist
+        run: bash scripts/prepare-dist.sh dist-out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: next-dist
+          path: dist-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Branche dist
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: next-dist
+          path: dist-out
+
+      # Un seul commit, sans historique, pousse en force sur dist.
+      - name: Publier la branche dist
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/publish-dist-branch.sh dist-out

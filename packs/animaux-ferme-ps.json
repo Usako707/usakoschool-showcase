@@ -1,0 +1,37 @@
+{
+  "slug": "animaux-ferme-ps",
+  "title": "Les animaux de la ferme",
+  "subtitle": "Petite section",
+  "themeId": "animaux",
+  "levelId": "PS",
+  "themeLabel": "Animaux de la ferme",
+  "wordIds": [
+    "animaux-vache",
+    "animaux-poule",
+    "animaux-coq",
+    "animaux-poussin",
+    "animaux-chat",
+    "animaux-chien"
+  ],
+  "allowWordIds": [
+    "animaux-vache",
+    "animaux-poule",
+    "animaux-coq",
+    "animaux-poussin",
+    "animaux-chat",
+    "animaux-chien"
+  ],
+  "blockWordIds": [
+    "animaux-veau",
+    "animaux-taureau",
+    "animaux-genisse",
+    "animaux-chaton",
+    "animaux-chatte",
+    "animaux-matou",
+    "animaux-chiot",
+    "animaux-chienne",
+    "animaux-toutou"
+  ],
+  "drawingIds": ["vache"],
+  "seed": 4
+}

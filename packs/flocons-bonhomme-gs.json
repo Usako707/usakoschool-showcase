@@ -1,0 +1,19 @@
+{
+  "slug": "flocons-bonhomme-gs",
+  "title": "Flocons et bonhomme de neige",
+  "subtitle": "Grande section",
+  "themeId": "noel",
+  "levelId": "GS",
+  "themeLabel": "Flocons et bonhomme de neige",
+  "focus": "hiver",
+  "numberMax": 10,
+  "wordIds": [
+    "noel-flocon",
+    "noel-neige",
+    "noel-bonnet",
+    "noel-sapin",
+    "noel-cadeau",
+    "noel-boule"
+  ],
+  "seed": 103
+}

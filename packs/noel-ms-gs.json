@@ -1,0 +1,24 @@
+{
+  "slug": "noel-ms-gs",
+  "title": "Noël",
+  "subtitle": "MS-GS",
+  "themeId": "noel",
+  "levelId": "MS",
+  "themeLabel": "Noël",
+  "focus": "noel",
+  "wordIds": [
+    "noel-sapin",
+    "noel-cadeau",
+    "noel-boule",
+    "noel-lutin",
+    "noel-renne",
+    "noel-bonnet",
+    "noel-neige",
+    "noel-bougie",
+    "noel-cloche",
+    "noel-houx",
+    "noel-flocon",
+    "noel-ruban"
+  ],
+  "seed": 24
+}

@@ -1,0 +1,63 @@
+{
+  "name": "usakoschool",
+  "version": "1.0.0",
+  "description": "Usako School - Plateforme educative fantasy pour enfants",
+  "private": true,
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "postinstall": "prisma generate",
+    "dev": "next dev",
+    "dev:phone": "next dev --hostname 0.0.0.0 --port 3000",
+    "share:phone": "npx localtunnel --port 3000 --local-host 127.0.0.1",
+    "build": "node scripts/next-build.mjs",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "test": "node --experimental-strip-types --import ./tests/coloriages/register.mjs --test tests/coloriages/*.test.ts tests/fiches/*.test.ts tests/admin/*.test.ts tests/securite/*.test.ts",
+    "prisma:generate": "prisma generate",
+    "prisma:push": "prisma db push",
+    "prisma:migrate": "prisma migrate dev",
+    "seed:ready-packs": "node scripts/seed-ready-packs.cjs",
+    "seed:ready-pdf-packs": "node scripts/seed-ready-pdf-packs.cjs",
+    "export:pack": "tsx scripts/export-pack.ts"
+  },
+  "keywords": [],
+  "author": "Usako School",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/client": "^6.19.3",
+    "@stripe/react-stripe-js": "^7.1.0",
+    "@stripe/stripe-js": "^10.3.0",
+    "@tailwindcss/postcss": "^4.2.2",
+    "bcryptjs": "^3.0.3",
+    "fontkit": "^2.0.4",
+    "jose": "^6.1.3",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.7",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.1",
+    "pako": "^2.1.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4",
+    "react-pdf": "^10.4.1",
+    "sharp": "^0.35.5",
+    "tailwindcss": "^4.2.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^25.2.1",
+    "@types/react": "^19.2.13",
+    "@types/react-dom": "^19.2.3",
+    "eslint": "^9.39.2",
+    "eslint-config-next": "^16.4.6",
+    "prettier": "^3.8.1",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

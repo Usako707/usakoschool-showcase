@@ -1,0 +1,28 @@
+{
+  "slug": "nombres-5-ms",
+  "title": "Les nombres jusqu'à 5",
+  "subtitle": "Moyenne section",
+  "themeId": "legumes",
+  "levelId": "MS",
+  "themeLabel": "Nombres jusqu'à 5",
+  "focus": "nombres",
+  "numberMax": 5,
+  "wordIds": [
+    "legumes-carotte",
+    "legumes-tomate",
+    "legumes-radis",
+    "legumes-oignon",
+    "legumes-poivron",
+    "legumes-pomme-de-terre"
+  ],
+  "allowWordIds": [
+    "legumes-carotte",
+    "legumes-tomate",
+    "legumes-radis",
+    "legumes-oignon",
+    "legumes-poivron",
+    "legumes-pomme-de-terre"
+  ],
+  "drawingIds": ["vache"],
+  "seed": 5
+}

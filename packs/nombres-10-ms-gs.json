@@ -1,0 +1,28 @@
+{
+  "slug": "nombres-10-ms-gs",
+  "title": "Les nombres jusqu'à 10",
+  "subtitle": "MS-GS",
+  "themeId": "legumes",
+  "levelId": "MS",
+  "themeLabel": "Nombres jusqu'à 10",
+  "focus": "nombres",
+  "numberMax": 10,
+  "wordIds": [
+    "legumes-carotte",
+    "legumes-tomate",
+    "legumes-radis",
+    "legumes-oignon",
+    "legumes-poivron",
+    "legumes-pomme-de-terre"
+  ],
+  "allowWordIds": [
+    "legumes-carotte",
+    "legumes-tomate",
+    "legumes-radis",
+    "legumes-oignon",
+    "legumes-poivron",
+    "legumes-pomme-de-terre"
+  ],
+  "drawingIds": ["vache"],
+  "seed": 8
+}

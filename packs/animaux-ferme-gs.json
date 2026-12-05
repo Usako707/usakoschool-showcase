@@ -1,0 +1,37 @@
+{
+  "slug": "animaux-ferme-gs",
+  "title": "Les animaux de la ferme",
+  "subtitle": "Grande section",
+  "themeId": "animaux",
+  "levelId": "GS",
+  "themeLabel": "Animaux de la ferme",
+  "wordIds": [
+    "animaux-vache",
+    "animaux-poule",
+    "animaux-coq",
+    "animaux-poussin",
+    "animaux-chat",
+    "animaux-chien"
+  ],
+  "allowWordIds": [
+    "animaux-vache",
+    "animaux-poule",
+    "animaux-coq",
+    "animaux-poussin",
+    "animaux-chat",
+    "animaux-chien"
+  ],
+  "blockWordIds": [
+    "animaux-veau",
+    "animaux-taureau",
+    "animaux-genisse",
+    "animaux-chaton",
+    "animaux-chatte",
+    "animaux-matou",
+    "animaux-chiot",
+    "animaux-chienne",
+    "animaux-toutou"
+  ],
+  "drawingIds": ["cheval", "poule"],
+  "seed": 11
+}

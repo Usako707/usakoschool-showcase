@@ -1,0 +1,20 @@
+{
+  "size": 2000,
+  "fontRegular": "public/fonts/Nunito-Medium.ttf",
+  "fontBold": "public/fonts/Nunito-ExtraBold.ttf",
+  "backgroundTop": "#FDE8F2",
+  "backgroundBottom": "#E4F3FB",
+  "ink": "#1C2857",
+  "muted": "#5C657F",
+  "paper": "#FFFCF8",
+  "frame": "#1C2857",
+  "accent": "#F6C431",
+  "badge": "#F08A3E",
+  "check": "#2F9E5A",
+  "blush": "#F8C9DA",
+  "mint": "#D4F0E4",
+  "butter": "#FFE6B0",
+  "tiltBack": -16,
+  "tiltMid": -6,
+  "tiltFront": 8
+}
