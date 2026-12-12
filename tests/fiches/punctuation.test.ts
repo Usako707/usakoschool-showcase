@@ -24,6 +24,7 @@ const ROOTS = [
   "components/teacher/vocabulaire-atelier.tsx",
   "components/teacher/lecture-atelier.tsx",
   "components/teacher/lecture-preview.tsx",
+  "components/teacher/lecture-letters-preview.tsx",
   "components/teacher/maths-cp-atelier.tsx",
   "components/teacher/maths-cp-preview.tsx",
   "components/teacher/progres-preview.tsx",

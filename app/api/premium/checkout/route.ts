@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getRequestSession } from "@/lib/auth/request-session";
 import { parseIdToBigInt } from "@/lib/student-profiles";
+import { REQUEST_LIMITS, limitByIp } from "@/lib/http/request-limit";
 import { siteUrlFromRequest } from "@/lib/http/site-url";
 import { isStripeCheckoutEnabled, createPremiumCheckoutSession } from "@/lib/payments/stripe";
 import { findPremiumAccountByUserId, isPremiumUser } from "@/lib/premium/store";
@@ -20,6 +21,11 @@ function redirectTo(base: string, reason: string) {
 export async function POST(request: NextRequest) {
   const base = siteUrlFromRequest(request);
   if (!isStripeCheckoutEnabled()) return redirectTo(base, "indisponible");
+  const limited = limitByIp(request, "checkout-ip", REQUEST_LIMITS.checkoutByIp, {
+    html: true,
+    backHref: "/teacher/premium",
+  });
+  if (limited) return limited;
 
   const session = await getRequestSession(request);
   if (!session) {

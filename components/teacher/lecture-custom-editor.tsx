@@ -14,10 +14,13 @@ export function LectureCustomEditor({
   draft,
   onChange,
   onRestart,
+  showSentence,
 }: {
   draft: LectureCustomDraft;
   onChange: (draft: LectureCustomDraft) => void;
   onRestart: () => void;
+  /** La phrase ne se modifie que si la phrase d'entraînement est ajoutée à la fiche. */
+  showSentence: boolean;
 }) {
   function setCell(row: number, col: number, value: string) {
     onChange({
@@ -31,8 +34,9 @@ export function LectureCustomEditor({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
       <p className="text-xs" style={{ color: "#64748b", margin: 0 }}>
-        Modifie les syllabes, la phrase et la consigne comme tu veux. Tu peux tout remplacer par tes
-        propres mots.
+        {showSentence
+          ? "Modifie les syllabes, la phrase et la consigne comme tu veux. Tu peux tout remplacer par tes propres mots."
+          : "Modifie les syllabes et la consigne comme tu veux. Tu peux tout remplacer par tes propres mots."}
       </p>
       <div>
         <span className="text-xs" style={{ color: "#1c2857", fontWeight: 800 }}>
@@ -60,29 +64,31 @@ export function LectureCustomEditor({
           )}
         </div>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <label
-          htmlFor="phrase-personnalisee"
-          className="text-xs"
-          style={{ color: "#1c2857", fontWeight: 800 }}
-        >
-          La phrase à lire
-        </label>
-        <textarea
-          id="phrase-personnalisee"
-          value={draft.sentence}
-          rows={3}
-          maxLength={MAX_CUSTOM_SENTENCE}
-          onChange={(event) => onChange({ ...draft, sentence: event.target.value })}
-          style={{ ...atelierFieldStyle, resize: "vertical", fontWeight: 600 }}
-        />
-        <span className="text-xs" style={{ color: "#64748b", textAlign: "right" }}>
-          {`${draft.sentence.length}/${MAX_CUSTOM_SENTENCE}`}
-        </span>
-      </div>
+      {showSentence ? (
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <label
+            htmlFor="phrase-personnalisee"
+            className="text-xs"
+            style={{ color: "#1c2857", fontWeight: 800 }}
+          >
+            La phrase à lire
+          </label>
+          <textarea
+            id="phrase-personnalisee"
+            value={draft.sentence}
+            rows={3}
+            maxLength={MAX_CUSTOM_SENTENCE}
+            onChange={(event) => onChange({ ...draft, sentence: event.target.value })}
+            style={{ ...atelierFieldStyle, resize: "vertical", fontWeight: 600 }}
+          />
+          <span className="text-xs" style={{ color: "#64748b", textAlign: "right" }}>
+            {`${draft.sentence.length}/${MAX_CUSTOM_SENTENCE}`}
+          </span>
+        </div>
+      ) : null}
       <CustomInstructionField
         value={draft.instruction}
-        standard={lectureInstruction("eleve")}
+        standard={lectureInstruction("eleve", showSentence)}
         onChange={(instruction) => onChange({ ...draft, instruction })}
       />
       <button

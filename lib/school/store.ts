@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 
 import { prisma } from "@/lib/db";
 import { deliverMail } from "@/lib/mail";
+import { buildSchoolInviteMail } from "@/lib/mail-template";
 import { updateStripeSubscriptionQuantity } from "@/lib/payments/stripe";
 import { periodEndFromSubscription } from "@/lib/premium/subscription";
 import {
@@ -128,7 +129,8 @@ export async function createOrUpdateDraftSchool(input: {
   if (!canUseSchoolSubscription(user.role)) {
     return {
       ok: false,
-      error: "L'offre École est réservée aux comptes enseignants (elle n'est pas disponible pour les comptes parents).",
+      error:
+        "L'offre École est réservée aux comptes enseignants (elle n'est pas disponible pour les comptes parents).",
       status: 403,
     };
   }
@@ -137,7 +139,8 @@ export async function createOrUpdateDraftSchool(input: {
   if (existing && isSchoolSubscriptionActive(existing)) {
     return {
       ok: false,
-      error: "Tu gères déjà un abonnement École actif. Modifie le nombre de sièges depuis ton tableau École.",
+      error:
+        "Tu gères déjà un abonnement École actif. Modifie le nombre de sièges depuis ton tableau École.",
       status: 409,
     };
   }
@@ -314,7 +317,8 @@ export async function updateSchoolSeats(input: {
   if (school.status === "canceled") {
     return {
       ok: false,
-      error: "Cet abonnement est résilié. Réactive-le depuis le portail Stripe avant de modifier les sièges.",
+      error:
+        "Cet abonnement est résilié. Réactive-le depuis le portail Stripe avant de modifier les sièges.",
       status: 409,
     };
   }
@@ -349,7 +353,6 @@ export async function updateSchoolSeats(input: {
 
   return { ok: true, seatCount: stripeUpdated.quantity };
 }
-
 
 async function syncOwnerMembership(
   tx: Prisma.TransactionClient,
@@ -561,23 +564,20 @@ export async function inviteColleagueByEmail(input: {
   }
 
   const inviteUrl = `${input.siteUrl}/teacher/ecole/rejoindre?token=${token}`;
-  const ownerDisplay =
-    [owner.firstName, owner.lastName].filter(Boolean).join(" ") || owner.email;
+  const ownerDisplay = [owner.firstName, owner.lastName].filter(Boolean).join(" ") || owner.email;
 
+  const mail = buildSchoolInviteMail({
+    schoolName: school.schoolName,
+    ownerDisplay,
+    inviteUrl,
+    invitedEmail: normalizedEmail,
+    siteUrl: input.siteUrl,
+  });
   const mailResult = await deliverMail({
     to: normalizedEmail,
-    subject: `Invitation à rejoindre l'école ${school.schoolName} sur UsakoSchool`,
-    text: [
-      `Bonjour,`,
-      ``,
-      `${ownerDisplay} t'invite à rejoindre l'abonnement École "${school.schoolName}" sur UsakoSchool.`,
-      `Ton accès Premium enseignant sera activé dès que tu auras accepté l'invitation.`,
-      ``,
-      `Ouvre ce lien pour rejoindre l'école :`,
-      inviteUrl,
-      ``,
-      `Si tu n'as pas encore de compte enseignant sur UsakoSchool, tu pourras le créer depuis ce lien avec ton adresse ${normalizedEmail}.`,
-    ].join("\n"),
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
   }).catch(() => ({ ok: false as const, error: "Envoi impossible." }));
 
   return {
@@ -615,7 +615,9 @@ export async function removeSchoolMember(input: {
 export async function rotateSchoolInviteCode(input: {
   ownerUserId: bigint;
   disable?: boolean;
-}): Promise<{ ok: true; inviteCode: string | null } | { ok: false; error: string; status: number }> {
+}): Promise<
+  { ok: true; inviteCode: string | null } | { ok: false; error: string; status: number }
+> {
   const school = await findOwnedSchoolSubscription(input.ownerUserId);
   if (!school || !isSchoolSubscriptionActive(school)) {
     return {
@@ -645,7 +647,8 @@ export async function leaveSchoolMembership(input: {
   if (membership.role === "owner") {
     return {
       ok: false,
-      error: "En tant que référente, résilie l'abonnement depuis le portail Stripe si tu veux l'arrêter.",
+      error:
+        "En tant que référente, résilie l'abonnement depuis le portail Stripe si tu veux l'arrêter.",
       status: 400,
     };
   }
@@ -796,7 +799,9 @@ export async function acceptSchoolInvitation(input: {
 
     const school = await tx.schoolSubscription.findUnique({
       where: { inviteCode: code! },
-      include: { members: { select: { id: true, userId: true, invitedEmail: true, status: true } } },
+      include: {
+        members: { select: { id: true, userId: true, invitedEmail: true, status: true } },
+      },
     });
     if (!school) {
       return { ok: false, error: "Ce lien d'invitation est invalide ou expiré.", status: 404 };
@@ -816,8 +821,7 @@ export async function acceptSchoolInvitation(input: {
 
     const pendingEmailRow = school.members.find(
       (member) =>
-        member.status === "pending" &&
-        member.invitedEmail?.toLowerCase() === normalizedUserEmail,
+        member.status === "pending" && member.invitedEmail?.toLowerCase() === normalizedUserEmail,
     );
     if (pendingEmailRow) {
       await tx.schoolMember.update({

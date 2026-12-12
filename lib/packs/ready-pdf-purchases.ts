@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { renderSchoolMail, sanitizeHeader, type SchoolMailBlock } from "@/lib/mail-template";
 import { bundleLabel } from "@/lib/packs/ready-pdf-pack-groups";
 
 // Achats des packs PDF prêts à imprimer : jetons de téléchargement, e-mail,
@@ -298,40 +299,60 @@ export type PurchaseEmailPack = {
   files: { name: string; url: string }[];
 };
 
+export const PURCHASE_EMAIL_SUBJECT = "Tes PDF Usako School sont prêts";
+
+export function buildPurchaseEmail(input: {
+  packs: PurchaseEmailPack[];
+  siteUrl: string;
+  hours: number;
+}): { subject: string; text: string; html: string } {
+  const blocks: SchoolMailBlock[] = [
+    { type: "paragraph", text: "Bonjour," },
+    { type: "paragraph", text: "Merci pour ton achat sur Usako School." },
+    {
+      type: "paragraph",
+      text: `Voici tes liens de téléchargement (valables ${input.hours} heures) :`,
+    },
+  ];
+  for (const pack of input.packs) {
+    blocks.push({ type: "heading", text: `${pack.title} (${pack.level})` });
+    for (const file of pack.files) {
+      blocks.push({ type: "button", label: file.name, href: file.url });
+    }
+  }
+  blocks.push(
+    { type: "note", text: "Si un lien a expiré, tu peux en demander de nouveaux ici :" },
+    {
+      type: "button",
+      label: "Demander de nouveaux liens",
+      href: `${input.siteUrl}/retrouver-achat`,
+    },
+    {
+      type: "note",
+      text: "Tu as un compte ? Connecte-toi pour retrouver tes PDF dans Mes achats. Pas encore de compte ? Crée-le gratuitement avec cette adresse :",
+    },
+    { type: "button", label: "Créer un compte", href: `${input.siteUrl}/teacher/register` },
+    { type: "paragraph", text: "À bientôt," },
+    { type: "paragraph", text: "Usako School" },
+  );
+  const content = renderSchoolMail({
+    title: "Tes PDF Usako School sont prêts",
+    preheader: "Merci pour ton achat. Voici tes liens de téléchargement UsakoSchool.",
+    siteUrl: input.siteUrl,
+    footerReason:
+      "Tu reçois ce mail parce qu'un achat a été fait avec cette adresse sur UsakoSchool.",
+    blocks,
+  });
+  return { subject: sanitizeHeader(PURCHASE_EMAIL_SUBJECT), ...content };
+}
+
 export function buildPurchaseEmailText(input: {
   packs: PurchaseEmailPack[];
   siteUrl: string;
   hours: number;
 }): string {
-  const lines = [
-    "Bonjour,",
-    "",
-    "Merci pour ton achat sur Usako School.",
-    "",
-    `Voici tes liens de téléchargement (valables ${input.hours} heures) :`,
-    "",
-  ];
-  for (const pack of input.packs) {
-    lines.push(`${pack.title} (${pack.level})`);
-    for (const file of pack.files) {
-      lines.push(`- ${file.name} : ${file.url}`);
-    }
-    lines.push("");
-  }
-  lines.push("Si un lien a expiré, tu peux en demander de nouveaux ici :");
-  lines.push(`${input.siteUrl}/retrouver-achat`);
-  lines.push("");
-  lines.push(
-    "Tu as un compte ? Connecte-toi pour retrouver tes PDF dans Mes achats. Pas encore de compte ? Crée-le gratuitement avec cette adresse :",
-  );
-  lines.push(`${input.siteUrl}/teacher/register`);
-  lines.push("");
-  lines.push("À bientôt,");
-  lines.push("Usako School");
-  return lines.join("\n");
+  return buildPurchaseEmail(input).text;
 }
-
-export const PURCHASE_EMAIL_SUBJECT = "Tes PDF Usako School sont prêts";
 
 export type CheckoutPurchaseData = {
   stripeSessionId: string;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ChangePasswordForm } from "@/components/account/change-password-form";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { InvoicesSection } from "@/components/account/invoices-section";
 import { LegalPage, LegalSection } from "@/components/legal/legal-page";
@@ -78,6 +79,14 @@ export default async function MonComptePage({ searchParams }: PageProps) {
           Pour savoir ce que nous faisons de tes données, lis la{" "}
           <Link href="/confidentialite">politique de confidentialité</Link>.
         </p>
+      </LegalSection>
+
+      <LegalSection title="Changer mon mot de passe">
+        <p>
+          Indique ton mot de passe actuel, puis choisis le nouveau. Tes autres appareils seront
+          déconnectés.
+        </p>
+        <ChangePasswordForm />
       </LegalSection>
 
       <InvoicesSection userId={user.id} />

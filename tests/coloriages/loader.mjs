@@ -21,6 +21,11 @@ export async function resolve(specifier, context, nextResolve) {
     return nextResolve(withTypeScriptExtension(specifier), context);
   }
 
+  // Next 16 n'a pas de table "exports" : en ESM pur, "next/server" demande l'extension.
+  if (/^next\/[a-z-]+$/.test(specifier)) {
+    return nextResolve(`${specifier}.js`, context);
+  }
+
   return nextResolve(specifier, context);
 }
 

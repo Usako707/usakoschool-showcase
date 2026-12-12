@@ -2,6 +2,7 @@ import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 
 import { accountEmailIsVerified, claimableEmail } from "@/lib/auth/email-verified";
 import { prisma } from "@/lib/db";
+import { buildEmailVerificationMail } from "@/lib/mail-template";
 import { checkRateLimit, recordRateLimit } from "@/lib/rate-limit";
 import { deliverVerificationCode } from "@/lib/verification-mail";
 
@@ -76,20 +77,8 @@ export async function sendEmailVerificationCode(params: { userId: bigint; ipAddr
   if (!quota.ok) return failure(quota.error, quota.status);
 
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-  const delivered = await deliverVerificationCode(user.email, code, {
-    subject: "Confirme ton adresse Usako School",
-    text: [
-      "Bonjour,",
-      "",
-      `Ton code pour confirmer ton adresse est ${code}. Il expire dans 15 minutes.`,
-      "",
-      "Une fois ton adresse confirmée, tes achats faits sans compte apparaissent dans Mes achats.",
-      "",
-      "Si tu n'as rien demandé, tu peux ignorer ce message.",
-      "",
-      "Usako School",
-    ].join("\n"),
-  });
+  const mail = buildEmailVerificationMail(code);
+  const delivered = await deliverVerificationCode(user.email, code, mail);
   if (!delivered.ok) return failure(delivered.error, 503);
 
   await prisma.$transaction(async (tx) => {

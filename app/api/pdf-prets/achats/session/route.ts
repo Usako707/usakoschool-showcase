@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { REQUEST_LIMITS, limitByIp } from "@/lib/http/request-limit";
 import { findPurchasesByReference } from "@/lib/packs/ready-pdf-purchase-store";
 import { isPurchaseReference } from "@/lib/packs/ready-pdf-purchases";
 
@@ -15,6 +16,8 @@ const REFERENCE_WINDOW_MS = 2 * 60 * 60 * 1000;
 // Un panier donne plusieurs achats (un par article) : tous sont renvoyés.
 // L'adresse e-mail de l'acheteuse n'est jamais renvoyée.
 export async function GET(request: NextRequest) {
+  const limited = limitByIp(request, "purchase-session-ip", REQUEST_LIMITS.purchaseSessionByIp);
+  if (limited) return limited;
   const sessionId = request.nextUrl.searchParams.get("id") ?? "";
   if (!isPurchaseReference(sessionId)) {
     return NextResponse.json({ status: "pending" });

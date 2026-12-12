@@ -18,6 +18,7 @@ import { getMathTemplate } from "@/lib/gommettes/templates";
 import type { LevelId } from "@/lib/gommettes/types";
 import { buildMathPdf, mathPdfFileName } from "@/lib/gommettes/pdf";
 import { generateLectureSheet } from "@/lib/lecture/generate";
+import { NO_LETTER_IMAGES, rasterizeLetterImages } from "@/lib/lecture/letters-cursive";
 import { buildLecturePdf, lecturePdfFileName } from "@/lib/lecture/pdf";
 import { generateMathsCpSheet } from "@/lib/maths-cp/generate";
 import { buildMathsCpPdf, mathsCpPdfFileName } from "@/lib/maths-cp/pdf";
@@ -118,13 +119,20 @@ export async function renderFichePdf(raw: unknown, deps: RenderDeps): Promise<Re
       const sheet = generateLectureSheet({
         templateId: text(input.templateId, undefined, 80),
         soundId: text(input.soundId, undefined, 80),
+        ...(input.letterId !== undefined ? { letterId: text(input.letterId, undefined, 80) } : {}),
         seed: seedOf(input.seed),
         entitlements,
+        showSilentLetters: input.showSilentLetters !== false,
+        showSentence: input.showSentence === true,
         ...(input.custom !== undefined
           ? { custom: record(input.custom) as Parameters<typeof generateLectureSheet>[0]["custom"] }
           : {}),
       });
-      return pdf(buildLecturePdf(sheet, variant), lecturePdfFileName(sheet, variant));
+      // « Reconnaître la lettre » : les lettres cursives sont des images de la police Marelle.
+      const letterImages = sheet.letters
+        ? rasterizeLetterImages(sheet.letters, await deps.cursiveFont())
+        : NO_LETTER_IMAGES;
+      return pdf(buildLecturePdf(sheet, variant, letterImages), lecturePdfFileName(sheet, variant));
     }
 
     if (tool === "maths_cp") {

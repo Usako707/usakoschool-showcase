@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getRequestSession } from "@/lib/auth/request-session";
 import { exceedsDeclaredBodySize, API_JSON_MAX_BYTES, readJsonOrNull } from "@/lib/http/body-size";
+import { REQUEST_LIMITS, limitByIp } from "@/lib/http/request-limit";
 import { siteUrlFromRequest } from "@/lib/http/site-url";
 import { createPremiumCheckoutSession, isStripeCheckoutEnabled } from "@/lib/payments/stripe";
 import { createOrUpdateDraftSchool } from "@/lib/school/store";
@@ -22,6 +23,8 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
+  const limited = limitByIp(request, "checkout-ip", REQUEST_LIMITS.checkoutByIp);
+  if (limited) return limited;
   const session = await getRequestSession(request);
   if (!session) {
     return NextResponse.json({ error: "Connecte-toi pour souscrire à l'offre École." }, { status: 401 });

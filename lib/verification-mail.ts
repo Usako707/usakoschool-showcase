@@ -1,6 +1,8 @@
 import { appendFile } from "node:fs/promises";
 import nodemailer from "nodemailer";
 
+import { buildTeacherVerificationMail } from "@/lib/mail-template";
+
 /**
  * In development, without SMTP_HOST, the code is logged and appended to a
  * local file so the flow can be completed. In production, delivery needs
@@ -9,7 +11,7 @@ import nodemailer from "nodemailer";
 
 const DEV_LOG = "/tmp/usako-verification-codes.log";
 
-export type VerificationMessage = { subject: string; text: string };
+export type VerificationMessage = { subject: string; text: string; html?: string };
 
 export async function deliverVerificationCode(
   email: string,
@@ -43,11 +45,13 @@ export async function deliverVerificationCode(
         : undefined,
     });
 
+    const built = message ?? buildTeacherVerificationMail(code);
     await transport.sendMail({
       from: process.env.SMTP_FROM || "Usako School <noreply@usakoschool.local>",
       to: email,
-      subject: message?.subject ?? "Code de vérification Usako School",
-      text: message?.text ?? `Ton code de vérification est ${code}. Il expire dans 15 minutes.`,
+      subject: built.subject,
+      text: built.text,
+      html: built.html,
     });
 
     return { ok: true as const, delivery: "smtp" as const };

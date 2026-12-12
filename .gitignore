@@ -45,3 +45,7 @@ public/assets/packs/couleurs-ronds/
 public/assets/packs/formes/
 public/assets/packs/fruits/
 public/assets/packs/saisons/
+
+# Fichier genere par Next.js a chaque build.
+# Le versionner laisse une retouche locale bloquer git pull --ff-only sur le serveur.
+next-env.d.ts

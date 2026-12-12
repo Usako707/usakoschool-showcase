@@ -1,10 +1,18 @@
 import { PreviewFrame } from "@/components/teacher/atelier-ui";
-import { markSound } from "@/lib/lecture/mark-sound";
+import { LectureLettersPreview } from "@/components/teacher/lecture-letters-preview";
+import { markGridCell, markSentence, SILENT_LETTER_STYLE } from "@/lib/lecture/silent-letters";
 import { lectureSheetInstruction } from "@/lib/lecture/templates";
 import type { FicheVariant, LectureSheet } from "@/lib/lecture/types";
 
 export function LecturePreview({ sheet, variant }: { sheet: LectureSheet; variant: FicheVariant }) {
-  const chunks = variant === "corrige" ? markSound(sheet.sentence, sheet.soundId) : null;
+  if (sheet.letters) return <LectureLettersPreview sheet={sheet} variant={variant} />;
+  const chunks =
+    variant === "corrige" || sheet.showSilentLetters
+      ? markSentence(sheet.sentence, sheet.soundId, {
+          underline: variant === "corrige",
+          silent: sheet.showSilentLetters,
+        })
+      : null;
   return (
     <PreviewFrame
       title={sheet.title}
@@ -50,27 +58,40 @@ export function LecturePreview({ sheet, variant }: { sheet: LectureSheet; varian
                 padding: 4,
               }}
             >
-              {syllable}
-            </div>
-          )),
-        )}
-      </div>
-      <div>
-        <strong style={{ display: "block", marginBottom: 6, fontSize: 14 }}>La phrase</strong>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "#1c2857" }}>
-          {chunks
-            ? chunks.map((chunk, index) =>
-                chunk.hit ? (
-                  <span key={`${chunk.text}-${index}`} style={{ textDecoration: "underline" }}>
+              {markGridCell(syllable, sheet.showSilentLetters).map((chunk, index) =>
+                chunk.silent ? (
+                  <span key={`${chunk.text}-${index}`} data-silent style={SILENT_LETTER_STYLE}>
                     {chunk.text}
                   </span>
                 ) : (
                   <span key={`${chunk.text}-${index}`}>{chunk.text}</span>
                 ),
-              )
-            : sheet.sentence}
-        </p>
+              )}
+            </div>
+          )),
+        )}
       </div>
+      {sheet.showSentence ? (
+        <div>
+          <strong style={{ display: "block", marginBottom: 6, fontSize: 14 }}>La phrase</strong>
+          <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: "#1c2857" }}>
+            {chunks
+              ? chunks.map((chunk, index) => (
+                  <span
+                    key={`${chunk.text}-${index}`}
+                    {...(chunk.silent ? { "data-silent": true } : {})}
+                    style={{
+                      ...(chunk.silent ? SILENT_LETTER_STYLE : {}),
+                      ...(chunk.hit ? { textDecoration: "underline" } : {}),
+                    }}
+                  >
+                    {chunk.text}
+                  </span>
+                ))
+              : sheet.sentence}
+          </p>
+        </div>
+      ) : null}
     </PreviewFrame>
   );
 }

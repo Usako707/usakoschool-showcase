@@ -1,5 +1,6 @@
 import { assertSingleFreeTemplate, FicheError, type SheetAccess } from "@/lib/fiches/access";
 
+import { letterInstruction } from "@/lib/lecture/letters";
 import type { FicheVariant, LectureMode, LectureTemplate } from "@/lib/lecture/types";
 
 function model(input: Omit<LectureTemplate, "access"> & { access?: SheetAccess }): LectureTemplate {
@@ -14,7 +15,7 @@ export const LECTURE_TEMPLATES: readonly LectureTemplate[] = [
     id: "syllabes-simples",
     mode: "simple",
     title: "Syllabes simples",
-    hint: "Une grille 4 x 4 avec des syllabes faciles, puis une petite phrase.",
+    hint: "Une grille 4 x 4 avec des syllabes faciles. La phrase est facultative.",
     access: "free",
   }),
   model({
@@ -22,6 +23,12 @@ export const LECTURE_TEMPLATES: readonly LectureTemplate[] = [
     mode: "complexe",
     title: "Syllabes plus complexes",
     hint: "La même grille, avec des syllabes comme dru, dar, dor, dir.",
+  }),
+  model({
+    id: "reconnaitre-lettre",
+    mode: "lettre",
+    title: "Reconnaître la lettre",
+    hint: "Une lettre dans ses 4 écritures (minuscule, majuscule, cursive), à entourer dans une grille. Pas de phrase.",
   }),
 ];
 
@@ -47,18 +54,22 @@ export function assertLectureCatalog(
   for (const template of templates) {
     modes.add(template.mode);
   }
-  for (const mode of ["simple", "complexe"] as const) {
+  for (const mode of ["simple", "complexe", "lettre"] as const) {
     if (!modes.has(mode)) {
       throw new FicheError(`Mode manquant: ${mode}`);
     }
   }
 }
 
-export function lectureInstruction(variant: FicheVariant): string {
+export function lectureInstruction(variant: FicheVariant, showSentence = false): string {
   if (variant === "corrige") {
-    return "Voici la phrase. Les lettres du son travaillé sont soulignées.";
+    return showSentence
+      ? "Voici la phrase. Les lettres du son travaillé sont soulignées."
+      : "Les lettres du son travaillé sont soulignées.";
   }
-  return "Lis les syllabes à voix haute. Puis lis la phrase.";
+  return showSentence
+    ? "Lis les syllabes à voix haute. Puis lis la phrase."
+    : "Lis les syllabes à voix haute.";
 }
 
 /**
@@ -66,10 +77,17 @@ export function lectureInstruction(variant: FicheVariant): string {
  * modèle, ou celle que la personne a écrite). Le corrigé garde son texte fixe.
  */
 export function lectureSheetInstruction(
-  sheet: { instruction: string },
+  sheet: { instruction: string; showSentence: boolean; letters?: { letter: string } },
   variant: FicheVariant,
 ): string {
-  return variant === "corrige" ? lectureInstruction("corrige") : sheet.instruction;
+  if (sheet.letters) {
+    return variant === "corrige"
+      ? letterInstruction(sheet.letters.letter, "corrige")
+      : sheet.instruction;
+  }
+  return variant === "corrige"
+    ? lectureInstruction("corrige", sheet.showSentence)
+    : sheet.instruction;
 }
 
 assertLectureCatalog();

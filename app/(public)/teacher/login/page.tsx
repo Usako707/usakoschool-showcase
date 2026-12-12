@@ -151,6 +151,15 @@ export default function TeacherLoginPage() {
                   outline: "none",
                 }}
               />
+              <p className="text-sm" style={{ textAlign: "right", margin: 0 }}>
+                <Link
+                  href="/mot-de-passe-oublie"
+                  className="font-semibold"
+                  style={{ color: "#8662af" }}
+                >
+                  Mot de passe oublié ?
+                </Link>
+              </p>
             </div>
 
             {error && (

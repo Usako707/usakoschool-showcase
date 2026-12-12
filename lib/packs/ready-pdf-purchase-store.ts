@@ -8,7 +8,7 @@ import { deliverMail } from "@/lib/mail";
 import { isCartMetadata, parseCartWebhookEvent } from "@/lib/packs/ready-pdf-cart";
 import { packPreviewUrls, parsePreviewKeys } from "@/lib/packs/ready-pdf-packs";
 import {
-  buildPurchaseEmailText,
+  buildPurchaseEmail,
   createDownloadToken,
   DOWNLOAD_TOKEN_TTL_SECONDS,
   fileIsInGrantedPacks,
@@ -19,7 +19,6 @@ import {
   parseSucceededPaymentIntent,
   purchaseTitle,
   saveCheckoutPurchase,
-  PURCHASE_EMAIL_SUBJECT,
   type ParsedCheckoutSession,
   type StripeCheckoutObject,
   type StripePaymentIntentObject,
@@ -297,7 +296,7 @@ async function handleCartWebhookEvent(
 export async function sendPurchaseEmail(purchases: PurchaseView[]): Promise<void> {
   if (purchases.length === 0) return;
   const email = purchases[0].email;
-  const text = buildPurchaseEmailText({
+  const mail = buildPurchaseEmail({
     packs: purchases.flatMap((purchase) =>
       purchase.packs.map((pack) => ({
         title: pack.title,
@@ -311,7 +310,12 @@ export async function sendPurchaseEmail(purchases: PurchaseView[]): Promise<void
     siteUrl: siteUrlFrom(),
     hours: DOWNLOAD_TOKEN_TTL_SECONDS / 3600,
   });
-  const result = await deliverMail({ to: email, subject: PURCHASE_EMAIL_SUBJECT, text });
+  const result = await deliverMail({
+    to: email,
+    subject: mail.subject,
+    text: mail.text,
+    html: mail.html,
+  });
   if (!result.ok) console.error(result.error);
 }
 

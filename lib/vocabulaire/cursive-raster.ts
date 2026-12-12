@@ -17,19 +17,29 @@ type Edge = {
   dir: number;
 };
 
+export type CursiveRasterOptions = {
+  /**
+   * Toutes les images ont la même hauteur et la même ligne de base. Pour des lettres
+   * seules (a, p, l, É), sinon chaque image serait rognée à sa propre taille et
+   * les lettres ne seraient plus alignées sur la ligne.
+   */
+  sharedBaseline?: boolean;
+};
+
 export function rasterizeCursiveWords(
   words: readonly string[],
   fontBytes: Uint8Array,
+  options: CursiveRasterOptions = {},
 ): Record<string, string> {
   const font = create(fontBytes);
   // Même corps pour tout le lot. Sinon un mot sans hampe (veau) est agrandi
   // jusqu'à la hauteur d'un mot qui a des hampes (poule).
   const scale = cursiveFontScale(font);
   const images: Record<string, string> = {};
-  for (const word of new Set(words)) {
-    const clean = word.trim();
-    if (!clean) continue;
-    const png = rasterizeWord(font, clean, scale);
+  const unique = [...new Set(words.map((word) => word.trim()).filter(Boolean))];
+  const range = options.sharedBaseline ? verticalRange(font, unique) : null;
+  for (const clean of unique) {
+    const png = rasterizeWord(font, clean, scale, range);
     if (png) images[clean] = png;
   }
   return images;
@@ -46,7 +56,33 @@ function cursiveFontScale(font: FontkitFont): number {
   return CURSIVE_EM_PX / em;
 }
 
-function rasterizeWord(font: FontkitFont, word: string, scale: number): string | null {
+type VerticalRange = { minY: number; maxY: number };
+
+function verticalRange(font: FontkitFont, words: readonly string[]): VerticalRange | null {
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
+  for (const word of words) {
+    const run = font.layout(word);
+    run.glyphs.forEach((glyph, index) => {
+      const shiftY = run.positions[index]?.yOffset ?? 0;
+      for (const command of glyph.path.commands) {
+        for (let cursor = 1; cursor < command.args.length; cursor += 2) {
+          const y = shiftY + command.args[cursor];
+          minY = Math.min(minY, y);
+          maxY = Math.max(maxY, y);
+        }
+      }
+    });
+  }
+  return Number.isFinite(minY) && maxY > minY ? { minY, maxY } : null;
+}
+
+function rasterizeWord(
+  font: FontkitFont,
+  word: string,
+  scale: number,
+  range: VerticalRange | null = null,
+): string | null {
   const run = font.layout(word);
   if (run.glyphs.length === 0) return null;
 
@@ -77,6 +113,10 @@ function rasterizeWord(font: FontkitFont, word: string, scale: number): string |
   });
 
   if (!Number.isFinite(minX) || maxX <= minX || maxY <= minY || !(scale > 0)) return null;
+  if (range) {
+    minY = Math.min(minY, range.minY);
+    maxY = Math.max(maxY, range.maxY);
+  }
 
   const width = Math.max(1, Math.ceil((maxX - minX) * scale) + PAD * 2);
   const height = Math.max(1, Math.ceil((maxY - minY) * scale) + PAD * 2);

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { readFormDataWithLimit } from "@/lib/http/body-size";
+import { REQUEST_LIMITS, limitByIp } from "@/lib/http/request-limit";
 
 import {
   createCartCheckoutSession,
@@ -28,6 +29,11 @@ export async function POST(request: NextRequest) {
   if (!isStripeCheckoutEnabled()) {
     return NextResponse.redirect(`${base}/packs?achat=indisponible`, 303);
   }
+  const limited = limitByIp(request, "checkout-ip", REQUEST_LIMITS.checkoutByIp, {
+    html: true,
+    backHref: "/packs",
+  });
+  if (limited) return limited;
 
   // Simple formulaire (slug) : aucun fichier attendu.
   const read = await readFormDataWithLimit(request, 64 * 1024);

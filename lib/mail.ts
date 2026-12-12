@@ -10,6 +10,7 @@ export type MailMessage = {
   to: string;
   subject: string;
   text: string;
+  html?: string;
 };
 
 export async function deliverMail(
@@ -46,6 +47,7 @@ export async function deliverMail(
       to: message.to,
       subject: message.subject,
       text: message.text,
+      html: message.html,
     });
     return { ok: true, delivery: "smtp" };
   } catch (error) {

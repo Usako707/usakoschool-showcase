@@ -215,3 +215,27 @@ sur GitHub : ils sont lus au démarrage depuis le `.env` du serveur.
 
 Si le Build échoue avec "GitHub Actions n'a pas encore publié ce commit",
 attendre que le workflow soit vert dans l'onglet Actions, puis relancer Build.
+
+## E-mails, mot de passe oublié et limites de débit
+
+- Les e-mails (code de vérification, liens d'achat, invitations École, lien
+  « Mot de passe oublié ») partent tous par `lib/mail.ts` (nodemailer). Variables
+  du `.env` du serveur : `SMTP_HOST`, `SMTP_PORT` (587 par défaut, 465 en SSL),
+  `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`. Sans `SMTP_HOST` en production, aucun
+  e-mail ne part : la page « Mot de passe oublié » répond quand même par son message
+  neutre et le serveur écrit un avertissement
+  (`[mot-de-passe-oublie] E-mail non envoyé`). « Changer mon mot de passe »
+  (Mon compte) marche sans e-mail.
+- Le lien du mail est construit avec `NEXT_PUBLIC_SITE_URL` (jamais avec l'en-tête
+  Host de la requête). En production, s'il est vide, aucun lien n'est envoyé.
+- Table `password_reset_tokens` (nouvelle) : `prisma db push` la crée seul. Les
+  liens sont valables 1 heure, une seule fois ; seule leur empreinte SHA-256 est
+  gardée. Une réinitialisation ferme toutes les sessions du compte.
+- Limites de débit en mémoire du processus (`lib/http/request-limit.ts`, un
+  redémarrage les remet à zéro), en plus des quotas durables de `lib/rate-limit.ts` :
+  connexion (40 essais par 15 min par IP, 8 échecs par 15 min par IP et e-mail),
+  mot de passe oublié (6 demandes par 15 min par IP, 3 liens par heure par adresse),
+  réinitialisation (10 par 15 min par IP), paiement (40 par 10 min par IP, étape
+  « payer » 10 par 15 min), panier (120 par 10 min), sessions Checkout et portails
+  Stripe (15 par 10 min), retour de paiement (60 par 5 min), `catalogue-print`
+  (200 par minute). Réponse : 429 avec un message en français et `Retry-After`.

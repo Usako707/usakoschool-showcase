@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { readJsonWithLimit } from "@/lib/http/body-size";
+import { REQUEST_LIMITS, limitByIp } from "@/lib/http/request-limit";
 import { encodeCartMetadata, parseCartItems } from "@/lib/packs/ready-pdf-cart";
 import { resolveCart } from "@/lib/packs/ready-pdf-cart-store";
 import { resolveCheckoutItem } from "@/lib/packs/ready-pdf-checkout-item";
@@ -45,6 +46,8 @@ export async function POST(request: NextRequest) {
   if (!isStripeEmbeddedPaymentEnabled()) {
     return NextResponse.json({ mode: "redirection" });
   }
+  const limited = limitByIp(request, "payment-ip", REQUEST_LIMITS.paymentByIp);
+  if (limited) return limited;
   const read = await readJsonWithLimit(request, 16 * 1024);
   if (!read.ok) {
     return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
@@ -52,6 +55,11 @@ export async function POST(request: NextRequest) {
 
   const body = (read.data ?? null) as Body | null;
   if (!body) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
+  // L'etape « payer » cree un vrai paiement : limite plus serree (essais de cartes).
+  if (body.etape === "payer") {
+    const strict = limitByIp(request, "payment-confirm-ip", REQUEST_LIMITS.paymentConfirmByIp);
+    if (strict) return strict;
+  }
   if (Array.isArray(body.panier)) return cartPayment(request, body);
 
   const resolved = await resolveCheckoutItem(request, {
