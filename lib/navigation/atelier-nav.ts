@@ -154,9 +154,13 @@ export const HOME_BLOCKS: AtelierBlock[] = [
   },
 ];
 
-// Les groupes du menu « Mon atelier » (hors « Mon espace », qui dépend du compte).
+// Les groupes du menu « Mon atelier ».
 export const MENU_GROUPS: { title: string; entries: AtelierEntry[] }[] = [
   { title: "Créer une fiche", entries: CREER_ENTRIES },
   { title: "Jeux à composer", entries: JEUX_ENTRIES },
-  { title: "Organiser la classe", entries: CLASSE_ENTRIES },
 ];
+
+// « Organiser la classe » est un menu à part (barre du haut, visible même sans compte)
+// qui reprend la place du lien « Emploi du temps » : Trombinoscope, Emploi du temps,
+// Tableau de progrès. Plus de doublon avec l'ancien lien.
+export const CLASSE_MENU_TITLE = "Organiser la classe";

@@ -202,6 +202,8 @@ test("les packs exemples forment un PDF A4", async () => {
     "packs/flocons-bonhomme-ps.json",
     "packs/flocons-bonhomme-ms.json",
     "packs/flocons-bonhomme-gs.json",
+    "packs/nouvel-an-chinois-ms.json",
+    "packs/nouvel-an-chinois-gs.json",
   ]) {
     const config = loadPackConfig(path.join(ROOT, file));
     const pack = await buildThemedPack(config, style, ROOT);
@@ -452,6 +454,32 @@ test("les packs exemples forment un PDF A4", async () => {
     if (file.endsWith("flocons-bonhomme-gs.json")) {
       assert.equal(pack.subtitle, "Grande section");
       assert.ok(labels.some((label) => label.startsWith("Flocons, étoiles")));
+    }
+    if (file.includes("nouvel-an-chinois-")) {
+      const gs = file.endsWith("-gs.json");
+      assert.equal(pack.subtitle, gs ? "Grande section" : "Moyenne section");
+      assert.equal(pack.pageCount, 44);
+      assert.equal(pack.worksheetPages, 20);
+      const latin = Buffer.from(pack.pdf).toString("latin1");
+      assert.equal(latin.includes("\u2014"), false);
+      assert.equal(latin.includes("\u2013"), false);
+      // Consignes pour l'adulte, propres à ce pack.
+      assert.match(latin, /Demandez /);
+      assert.equal(latin.includes("CH\u00c8VRE"), false);
+      assert.match(pack.listing.text, /^Titre/);
+      assert.ok(
+        pack.listing.description.startsWith("FICHIER NUM\u00c9RIQUE \u00c0 T\u00c9L\u00c9CHARGER. Aucun envoi postal"),
+      );
+      assert.match(pack.listing.text, /3,50 EUR/);
+      assert.ok(pack.listing.tags.includes("annee de la chevre"));
+      assert.ok(labels.includes("La lanterne à décorer"));
+      assert.ok(labels.includes("La guirlande de la fête"));
+      assert.ok(labels.includes("Colorie la chèvre"));
+      assert.ok(labels.includes("Colorie le lion"));
+      assert.equal(pack.listing.text.toLowerCase().includes("magique"), false);
+      assert.equal(pack.listing.text.toLowerCase().includes("mystère"), false);
+      assert.ok(labels.includes(gs ? "Tracer LANTERNE et DRAGON" : "Tracer les chiffres de 1 à 5"));
+      assert.ok(labels.includes(gs ? "Écrire le mot sous l'image" : "Les gommettes sur les lanternes"));
     }
   }
 });

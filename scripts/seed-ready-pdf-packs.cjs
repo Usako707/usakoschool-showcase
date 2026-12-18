@@ -65,6 +65,24 @@ const PACKS = [
     priceCents: 350,
   },
   {
+    slug: "nouvel-an-chinois-ms",
+    title: "Nouvel An chinois",
+    level: "MS",
+    description:
+      "20 fiches pour l'année de la Chèvre : compter jusqu'à 5, graphisme, mots de la fête, lanterne à décorer et coloriages.",
+    pagesLabel: "20 fiches + corrigés, 44 pages",
+    priceCents: 350,
+  },
+  {
+    slug: "nouvel-an-chinois-gs",
+    title: "Nouvel An chinois",
+    level: "GS",
+    description:
+      "20 fiches pour l'année de la Chèvre : compter jusqu'à 10, graphisme, mots à relier et à écrire, suites logiques et coloriages.",
+    pagesLabel: "20 fiches + corrigés, 44 pages",
+    priceCents: 350,
+  },
+  {
     slug: "lettres-alphabet-gs",
     title: "Les lettres et l'alphabet",
     level: "GS",
@@ -133,6 +151,11 @@ const GROUPS = [
     slug: "flocons-bonhomme-neige",
     title: "Flocons et bonhomme de neige",
     packs: ["flocons-bonhomme-ps", "flocons-bonhomme-ms", "flocons-bonhomme-gs"],
+  },
+  {
+    slug: "nouvel-an-chinois",
+    title: "Nouvel An chinois",
+    packs: ["nouvel-an-chinois-ms", "nouvel-an-chinois-gs"],
   },
 ];
 

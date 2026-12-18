@@ -10,6 +10,9 @@ export const PACK_LEVEL_FILTERS = [
   { value: "GS", label: "GS" },
 ] as const;
 
+// Niveaux annoncés mais pas encore au catalogue : affichés grisés, non cliquables.
+export const UPCOMING_PACK_LEVELS = ["CE1", "CE2", "CM1", "CM2"] as const;
+
 export type PackLevelFilter = (typeof PACK_LEVEL_FILTERS)[number]["value"];
 
 export function parsePackLevelFilter(raw: string | string[] | undefined | null): PackLevelFilter {

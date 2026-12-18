@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { GrantForm, RevokeGrantButton, StripeLiveCheck } from "@/components/admin/grant-actions";
+import { TeacherBadgeActions } from "@/components/admin/teacher-badge-actions";
 import {
   adminCard,
   adminTable,
@@ -39,6 +40,13 @@ const dl: React.CSSProperties = {
   margin: 0,
 };
 const dt: React.CSSProperties = { color: "#64748b", fontWeight: 700 };
+
+function methodLabel(method: string) {
+  if (method === "academic_email") return "e-mail académique";
+  if (method === "school_proof") return "justificatif d'école";
+  if (method === "sponsorship") return "parrainage";
+  return method;
+}
 
 const ACTIONS: Record<string, string> = {
   grant_premium: "Premium offert",
@@ -118,6 +126,22 @@ export default async function AdminClientPage({ params }: PageProps) {
           ) : null}
         </dl>
       </div>
+
+      {user.role === "teacher" ? (
+        <div style={section}>
+          <h2 style={h2}>Badge Enseignant vérifié</h2>
+          <p style={{ fontSize: "14px", margin: "0 0 12px", color: "#64748b" }}>
+            {user.verifiedAt
+              ? `Ce compte a le badge depuis le ${frDate(user.verifiedAt)}${
+                  user.verificationMethod
+                    ? ` (${methodLabel(user.verificationMethod)})`
+                    : " (validé par l'administration)"
+                }.`
+              : "Ce compte n'a pas le badge."}
+          </p>
+          <TeacherBadgeActions userId={user.id.toString()} verified={Boolean(user.verifiedAt)} />
+        </div>
+      ) : null}
 
       <div style={section}>
         <h2 style={h2}>Abonnement Premium et identifiants Stripe</h2>

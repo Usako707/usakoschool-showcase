@@ -11,6 +11,7 @@ import {
   ACCESS_LABELS,
   HOME_BLOCKS,
   MENU_GROUPS,
+  CLASSE_MENU_TITLE,
   type AtelierEntry,
 } from "../../lib/navigation/atelier-nav";
 
@@ -31,20 +32,35 @@ test("l'accueil a 3 blocs et reprend Lecture CP et Maths CP", () => {
   assert.equal(new Set(hrefs).size, hrefs.length);
 });
 
-test("le menu Mon atelier a 3 groupes de fiches et de jeux, trombinoscope et Dobble inclus", () => {
+test("le menu Mon atelier a 2 groupes de fiches et de jeux, Dobble inclus", () => {
   assert.deepEqual(
     MENU_GROUPS.map((group) => group.title),
-    ["Créer une fiche", "Jeux à composer", "Organiser la classe"],
+    ["Créer une fiche", "Jeux à composer"],
   );
   const menuHrefs = MENU_GROUPS.flatMap((group) => group.entries.map((entry) => entry.href));
-  assert.ok(menuHrefs.includes("/teacher/packs/trombinoscope"));
   assert.ok(menuHrefs.includes("/teacher/packs/dobble"));
-  assert.ok(menuHrefs.includes("/emploi-du-temps"));
   // Tout ce qui est au menu est aussi sur l'accueil (même source de vérité).
   const homeHrefs = new Set(allEntries().map((entry) => entry.href));
   for (const href of menuHrefs) {
     assert.ok(homeHrefs.has(href), href);
   }
+});
+
+test("Organiser la classe et Mon espace sont sortis de Mon atelier, sans perdre de page", () => {
+  assert.equal(CLASSE_MENU_TITLE, "Organiser la classe");
+  // Le menu Organiser la classe reprend Trombinoscope, Emploi du temps et Tableau de progrès.
+  const classe = HOME_BLOCKS.find((block) => block.id === "classe");
+  assert.deepEqual(
+    classe?.entries.map((entry) => entry.href),
+    ["/teacher/packs/trombinoscope", "/emploi-du-temps", "/teacher/progres"],
+  );
+  const header = readFileSync("components/navigation/site-header.tsx", "utf8");
+  assert.ok(header.includes('aria-controls="desktop-classe-submenu"'));
+  assert.ok(header.includes('aria-controls="desktop-espace-submenu"'));
+  assert.ok(header.includes("<span>Mon espace</span>"));
+  assert.ok(header.includes("CLASSE_ENTRIES.map(atelierEntryToNavItem)"));
+  // L'ancien lien direct Emploi du temps de la barre du haut est remplacé par ce menu.
+  assert.equal(header.includes("href={scheduleLink.href}"), false);
 });
 
 test("les libellés du menu et des cartes sont les mêmes partout", () => {
@@ -157,4 +173,18 @@ test("/teacher est une vraie page d'entrée avec les 3 blocs", () => {
   assert.ok(page.includes("<AtelierBlocks />"));
   assert.ok(page.includes('redirect("/teacher/login")'));
   assert.equal(page.includes('redirect("/teacher/packs")'), false);
+});
+
+test("les niveaux CE1, CE2, CM1 et CM2 sont annoncés en Bientôt disponible", () => {
+  const filters = readFileSync("components/packs/pack-search-filters.tsx", "utf8");
+  const home = readFileSync("components/packs/upcoming-levels.tsx", "utf8");
+  for (const source of [filters, home]) {
+    assert.ok(source.includes("UPCOMING_PACK_LEVELS"));
+    assert.ok(source.includes("Bientôt disponible"));
+    assert.ok(/aria-disabled="true"|bientôt disponible/.test(source));
+    assert.equal(source.includes("\u2014"), false);
+  }
+  assert.ok(readFileSync("app/page.tsx", "utf8").includes("<UpcomingLevels />"));
+  const lib = readFileSync("lib/packs/ready-pdf-pack-filter.ts", "utf8");
+  assert.ok(lib.includes('["CE1", "CE2", "CM1", "CM2"]'));
 });

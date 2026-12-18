@@ -122,13 +122,17 @@ export async function buildThemedPack(
           : "Chiffres à tracer, quantités jusqu'à 10, dominos, gommettes et un coloriage. Les corrigés sont regroupés à la fin."
         : config.focus === "noel"
           ? "Compter jusqu'à 10, graphisme, images à relier au mot, lettres à tracer et coloriages magiques. Les corrigés sont regroupés à la fin."
+          : config.focus === "nouvel-an-chinois"
+            ? config.numberMax === 5
+              ? "Compter jusqu'à 5, graphisme, mots de la fête, lanterne à décorer et deux coloriages. Consignes pour l'adulte et corrigés regroupés à la fin."
+              : "Compter jusqu'à 10, graphisme, mots de la fête à relier et à écrire, suites logiques et deux coloriages. Consignes pour l'adulte et corrigés regroupés à la fin."
           : config.focus === "hiver"
             ? "Compter les flocons, graphisme, formes du bonhomme, émotions et coloriages magiques. Les corrigés sont regroupés à la fin."
           : config.levelId === "PS"
             ? "Vocabulaire, gommettes, jeu à découper, grand ou petit, classer, ombres, labyrinthe et coloriages magiques. Les corrigés sont regroupés à la fin."
             : undefined;
   const packFooter =
-    config.focus === "nombres" || config.focus === "noel" || config.focus === "hiver"
+    config.focus === "nombres" || config.focus === "noel" || config.focus === "hiver" || config.focus === "nouvel-an-chinois"
       ? `Usako School · ${subtitle}`
       : undefined;
   const cover = buildCover({
@@ -144,7 +148,7 @@ export async function buildThemedPack(
   });
   const sommaire = buildSommaire(config.title, entries, {
     footer: packFooter,
-    kicker: config.focus === "nombres" || config.focus === "noel" || config.focus === "hiver" ? subtitle : undefined,
+    kicker: config.focus === "nombres" || config.focus === "noel" || config.focus === "hiver" || config.focus === "nouvel-an-chinois" ? subtitle : undefined,
   });
   const divider = buildDivider(`${config.title}, ${subtitle}`, packFooter);
   const legal = buildLegal(packFooter);

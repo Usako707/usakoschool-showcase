@@ -22,7 +22,7 @@ export const packConfigSchema = z
     blockWordIds: z.array(z.string().trim().min(1)).min(1).max(24).optional(),
     drawingIds: z.array(z.string().trim().min(1)).min(1).max(16).optional(),
     seed: z.number().int().min(1).max(1_000_000).default(4),
-    focus: z.enum(["lettres", "nombres", "noel", "hiver"]).optional(),
+    focus: z.enum(["lettres", "nombres", "noel", "hiver", "nouvel-an-chinois"]).optional(),
     numberMax: z.union([z.literal(5), z.literal(10)]).optional(),
   })
   .strict();

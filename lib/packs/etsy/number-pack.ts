@@ -39,6 +39,9 @@ function strokeGroup(pdf: jsPDF, x: number, y: number, w: number, h: number) {
 export type NumberTone = {
   levelLabel: string;
   max: number;
+  // Consignes de la fiche élève, quand un pack les adresse à l'adulte.
+  // Sans elles, les fiches gardent leurs consignes habituelles.
+  instructions?: Partial<Record<"count" | "link" | "color" | "write", string>>;
 };
 
 function packFooter(tone: NumberTone): string {
@@ -292,7 +295,7 @@ export function countPage(
       tone.levelLabel,
       variant === "corrige"
         ? "Le rond colorié est le bon chiffre."
-        : "Compte les images. Colorie le rond du bon chiffre.",
+        : (tone.instructions?.count ?? "Compte les images. Colorie le rond du bon chiffre."),
     );
     const pad = 4;
     const gap = 3.5;
@@ -390,7 +393,7 @@ export function linkPage(
       tone.levelLabel,
       variant === "corrige"
         ? "Chaque groupe est relié à son chiffre."
-        : "Relie chaque groupe d'images au bon chiffre.",
+        : (tone.instructions?.link ?? "Relie chaque groupe d'images au bon chiffre."),
     );
     // Colonne de gauche compacte : toutes les cases ont la même largeur et la
     // même hauteur, alignées sur une colonne, même si une case n'a qu'une image.
@@ -462,7 +465,7 @@ export function linkPage(
   return { label, group: "nombres", ...pair };
 }
 
-function dominoPage(
+export function dominoPage(
   counts: number[],
   words: CountWord[],
   images: Record<string, string>,
@@ -487,7 +490,7 @@ function dominoPage(
       tone.levelLabel,
       variant === "corrige"
         ? "Le chiffre écrit est le nombre d'images."
-        : "Compte les images. Écris le chiffre dans la case.",
+        : (tone.instructions?.write ?? "Compte les images. Écris le chiffre dans la case."),
     );
     const maxWidth = 136;
     const gap = 2.5;
@@ -587,7 +590,8 @@ export function colorPage(
       tone.levelLabel,
       variant === "corrige"
         ? "Les cases coloriées sont le bon nombre."
-        : "Colorie autant d'images que le chiffre. Les autres restent blanches.",
+        : (tone.instructions?.color ??
+          "Colorie autant d'images que le chiffre. Les autres restent blanches."),
     );
     const pad = 4;
     const gap = 4;

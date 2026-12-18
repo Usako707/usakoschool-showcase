@@ -23,6 +23,7 @@ const THEME_TAG: Record<string, string> = {
   vehicules: "vehicules",
   vetements: "vetements",
   noel: "noel",
+  "nouvel-an-chinois": "nouvel an chinois",
 };
 
 const COMMON_TAGS = [
@@ -124,6 +125,97 @@ function etsyTitle(config: PackConfig, subtitle: string, coloring: boolean): str
   throw new Error("Le titre Etsy depasse 140 caracteres.");
 }
 
+// Annonce dédiée au pack Nouvel An chinois (titre, tags et description du plan).
+function nouvelAnListing(input: {
+  config: PackConfig;
+  subtitle: string;
+  pageCount: number;
+  worksheetPages: number;
+}): Listing {
+  const { config, subtitle, pageCount, worksheetPages } = input;
+  const ms = config.levelId === "MS";
+  const short = ms ? "MS" : "GS";
+  const title = assertNoLongDash(
+    "Nouvel An chinois " +
+      short +
+      " : fiches maternelle, dragon, lanternes, compter, graphisme, coloriage, PDF",
+    "titre Etsy",
+  );
+  if (title.length > 140) throw new Error("Le titre Etsy depasse 140 caracteres.");
+  const tags = [
+    "nouvel an chinois",
+    "annee de la chevre",
+    "fiches maternelle",
+    "moyenne section",
+    "grande section",
+    "coloriage enfant",
+    "graphisme maternelle",
+    "compter maternelle",
+    "dragon chinois",
+    "lanternes chinoises",
+    "fiche a imprimer",
+    "ecole a la maison",
+    "pdf a4",
+  ];
+  for (const tag of tags) {
+    if (tag.length > 20) throw new Error("Tag trop long : " + tag);
+  }
+  const other = ms ? "grande section (nombres jusqu'à 10)" : "moyenne section (nombres jusqu'à 5)";
+  const description = [
+    "FICHIER NUMÉRIQUE À TÉLÉCHARGER. Aucun envoi postal : vous recevez le PDF après l'achat et vous l'imprimez chez vous.",
+    "",
+    "Nouvel An chinois, " +
+      subtitle +
+      ". Pack de fiches A4 pour fêter l'année de la Chèvre (février 2027) en maternelle, à l'école ou à la maison.",
+    "Cette version est pour la " +
+      subtitle.toLowerCase() +
+      (ms ? " (nombres jusqu'à 5)." : " (nombres jusqu'à 10).") +
+      " La version " +
+      other +
+      " est vendue séparément.",
+    "",
+    "Le PDF compte " +
+      pageCount +
+      " pages : couverture, sommaire, " +
+      worksheetPages +
+      " fiches, puis les corrigés dans le même ordre et les conditions d'utilisation.",
+    "Chaque fiche porte une consigne écrite pour l'adulte, à lire à l'enfant.",
+    "",
+    "Contenu :",
+    "- 5 fiches de numération (lanternes, raviolis, enveloppes, pétards, chèvres)",
+    "- 5 fiches de graphisme (cordons de lanternes, dragon qui ondule, écailles, feu d'artifice, danse du lion)",
+    "- 2 fiches pour relier l'image au mot",
+    "- 2 fiches de découpage et collage (étiquettes, lanterne à décorer)",
+    ms ? "- 1 fiche pour tracer les chiffres de 1 à 5" : "- 1 fiche pour tracer les mots LANTERNE et DRAGON",
+    "- 1 fiche pour trouver la première lettre",
+    ms ? "- 1 fiche de gommettes sur les lanternes" : "- 1 fiche pour écrire le mot sous l'image",
+    "- 1 fiche de suites logiques (la guirlande de la fête), avec des gommettes à découper",
+    "- 2 coloriages (la chèvre, le lion)",
+    "- Les corrigés de toutes les fiches",
+    "",
+    "Usage : personnel et en classe, pour les enfants ou les élèves de la personne qui achète le fichier. Impression autorisée autant de fois que nécessaire pour cet usage.",
+    "La revente, le partage du fichier et la publication en ligne ne sont pas autorisés, même à titre gratuit.",
+    "",
+    "Usako School",
+  ].join("\n");
+  assertNoLongDash(tags.join("\n"), "tags");
+  assertNoLongDash(description, "description");
+  const text = [
+    "Titre (140 caracteres max)",
+    title,
+    "",
+    "Tags (13, 20 caracteres max)",
+    ...tags,
+    "",
+    "Prix : 3,50 EUR",
+    "",
+    "Description",
+    description,
+    "",
+  ].join("\n");
+  return { title, tags, description, text: assertNoLongDash(text, "listing.txt") };
+}
+
 export function buildListing(input: {
   config: PackConfig;
   subtitle: string;
@@ -132,6 +224,7 @@ export function buildListing(input: {
   checklist: string[];
 }): Listing {
   const { config, subtitle } = input;
+  if (config.focus === "nouvel-an-chinois") return nouvelAnListing(input);
   const coloring = input.checklist.some((item) => item.toLowerCase().includes("coloriage"));
   const title = etsyTitle(config, subtitle, coloring);
   const themeTag = THEME_TAG[config.themeId] ?? config.themeId.slice(0, 20);

@@ -1,0 +1,25 @@
+{
+  "slug": "nouvel-an-chinois-gs",
+  "title": "Nouvel An chinois",
+  "subtitle": "Grande section",
+  "themeId": "nouvel-an-chinois",
+  "levelId": "GS",
+  "themeLabel": "Année de la Chèvre",
+  "focus": "nouvel-an-chinois",
+  "numberMax": 10,
+  "wordIds": [
+    "nouvel-an-chinois-lanterne",
+    "nouvel-an-chinois-dragon",
+    "nouvel-an-chinois-chevre",
+    "nouvel-an-chinois-enveloppe",
+    "nouvel-an-chinois-lion",
+    "nouvel-an-chinois-ravioli",
+    "nouvel-an-chinois-petard",
+    "nouvel-an-chinois-baguettes",
+    "nouvel-an-chinois-eventail",
+    "nouvel-an-chinois-tambour",
+    "nouvel-an-chinois-mandarine",
+    "nouvel-an-chinois-feu"
+  ],
+  "seed": 2028
+}

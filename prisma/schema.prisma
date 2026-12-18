@@ -664,6 +664,30 @@ model RateLimitEvent {
   @@map("rate_limit_events")
 }
 
+// Compteurs quotidiens des fiches exportees en PDF, pour les statistiques
+// d'administration. Aucune donnee personnelle : ni compte, ni contenu de
+// fiche, seulement un total par jour, outil, variante et role. Une annee
+// complete tient en quelques milliers de lignes, ce qui permet de tracer
+// une evolution sans table d'evenements.
+//
+// `tool` et `variant` sont valides en amont par RENDER_TOOLS et par la route
+// d'export (lib/fiches/render.ts), d'ou le type texte plutot qu'une
+// enumeration : l'enum FicheTool existant ne couvre pas lecture ni maths_cp.
+model FicheRenderDaily {
+  id        BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  day       DateTime @db.Date
+  tool      String   @db.VarChar(40)
+  variant   String   @db.VarChar(16)
+  role      String   @db.VarChar(16)
+  total     Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([day, tool, variant, role], map: "uq_fiche_render_daily")
+  @@index([day], map: "idx_fiche_render_day")
+  @@index([tool, day], map: "idx_fiche_render_tool_day")
+  @@map("fiche_render_daily")
+}
+
 // Packs PDF prêts à imprimer, gérés depuis /admin/pdf-prets.
 // priceCents null : prix à venir. Les PDF sont dans ReadyPdfPackFile (un ou plusieurs).
 // pdfFileKey : ancien PDF unique, gardé pour la reprise des données, plus lu par le site.

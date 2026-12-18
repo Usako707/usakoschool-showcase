@@ -201,18 +201,24 @@ export function buildVocabPdf(
   variant: FicheVariant,
   images: Record<string, string> = {},
   cursiveImages: Record<string, string> = {},
+  studentInstruction?: string,
+  /** Écart horizontal entre les deux colonnes de points des fiches « relier ». */
+  relierDotGap?: number,
 ): ArrayBuffer {
   const { pdf, text } = createPdf();
   const title = variant === "corrige" ? `Corrigé. ${sheet.title}` : sheet.title;
   const top = drawHeading(pdf, text, {
     title,
     subtitle: `${sheet.themeTitle}. ${scriptLabel(sheet.script)}.`,
-    instruction: vocabInstruction(sheet.mode, variant),
+    instruction:
+      variant === "eleve" && studentInstruction
+        ? studentInstruction
+        : vocabInstruction(sheet.mode, variant),
     nameLabel: variant === "corrige" ? null : "Prénom : ....................................",
   });
 
   if (sheet.mode === "relier") {
-    drawRelier(pdf, text, sheet, images, cursiveImages, top, variant, title);
+    drawRelier(pdf, text, sheet, images, cursiveImages, top, variant, title, relierDotGap);
   } else if (sheet.mode === "etiquettes") {
     drawEtiquettes(pdf, text, sheet, images, cursiveImages, top, variant, title);
   } else {
@@ -266,11 +272,16 @@ function drawRelier(
   top: number,
   variant: FicheVariant,
   title: string,
+  dotGap?: number,
 ) {
-  const leftDotX = MARGIN + RELIER_IMAGE_W + 8;
-  const rightDotX = leftDotX + 16;
+  // Avec un écart plus grand, les cases des images et des mots rétrécissent pour
+  // laisser la place aux traits entre les points.
+  const wide = dotGap !== undefined && dotGap > 16;
+  const imageW = wide ? RELIER_IMAGE_W - 8 : RELIER_IMAGE_W;
+  const leftDotX = MARGIN + imageW + 8;
+  const rightDotX = leftDotX + (wide ? dotGap : 16);
   const wordX = rightDotX + 8;
-  const wordW = PAGE_W - MARGIN - wordX;
+  const wordW = wide ? PAGE_W - MARGIN - wordX : PAGE_W - MARGIN - wordX;
   const wordH = 30;
   const fit = fitVocabWords(
     text,
@@ -293,8 +304,8 @@ function drawRelier(
 
     cards.forEach((card, index) => {
       const rowY = rowTop + index * RELIER_ROW;
-      strokeSolidRect(pdf, MARGIN, rowY, RELIER_IMAGE_W, RELIER_IMAGE_H);
-      drawContainedImage(pdf, text, card, images, MARGIN, rowY, RELIER_IMAGE_W, RELIER_IMAGE_H);
+      strokeSolidRect(pdf, MARGIN, rowY, imageW, RELIER_IMAGE_H);
+      drawContainedImage(pdf, text, card, images, MARGIN, rowY, imageW, RELIER_IMAGE_H);
     });
 
     labels.forEach((label, index) => {

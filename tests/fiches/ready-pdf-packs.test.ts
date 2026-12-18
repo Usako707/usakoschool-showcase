@@ -370,6 +370,8 @@ test("l'import reprend les packs historiques avec leurs aperçus", () => {
     "flocons-bonhomme-ps": 350,
     "flocons-bonhomme-ms": 350,
     "flocons-bonhomme-gs": 350,
+    "nouvel-an-chinois-ms": 350,
+    "nouvel-an-chinois-gs": 350,
     "lettres-alphabet-gs": 390,
     "nombres-5-ms": 290,
     "nombres-10-ms-gs": 350,

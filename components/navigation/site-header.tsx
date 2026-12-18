@@ -5,10 +5,19 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { CSSProperties, FocusEvent, useCallback, useEffect, useRef, useState } from "react";
 
+import { VerifiedBadge } from "@/components/navigation/verified-badge";
 import { ReadyPdfCartHeaderButton } from "@/components/packs/ready-pdf-cart";
 import { StorageGauge } from "@/components/teacher/storage-gauge";
-import { MENU_GROUPS, type AtelierEntry } from "@/lib/navigation/atelier-nav";
+import {
+  CLASSE_ENTRIES,
+  CLASSE_MENU_TITLE,
+  MENU_GROUPS,
+  type AtelierEntry,
+} from "@/lib/navigation/atelier-nav";
 import { NOTIFICATIONS_CHANGED_EVENT } from "@/lib/notification-events";
+
+// Un seul sous-menu ouvert à la fois sur ordinateur.
+type DesktopMenu = "atelier" | "classe" | "espace" | "admin" | null;
 
 type NavItem = {
   href: string;
@@ -123,11 +132,10 @@ export function SiteHeader() {
   const pathname = usePathname();
   const router = useRouter();
   const headerCardRef = useRef<HTMLDivElement>(null);
-  const desktopTeacherMenuRef = useRef<HTMLDivElement>(null);
-  const desktopAdminMenuRef = useRef<HTMLDivElement>(null);
+  const desktopMenusRef = useRef<HTMLDivElement>(null);
+  const desktopClasseMenuRef = useRef<HTMLDivElement>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDesktopTeacherMenuOpen, setIsDesktopTeacherMenuOpen] = useState(false);
-  const [isDesktopAdminMenuOpen, setIsDesktopAdminMenuOpen] = useState(false);
+  const [desktopMenuOpen, setDesktopMenuOpen] = useState<DesktopMenu>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [mobileMenuTop, setMobileMenuTop] = useState(0);
   const [authUser, setAuthUser] = useState<AuthContextUser | null>(null);
@@ -153,27 +161,12 @@ export function SiteHeader() {
     setIsMobileMenuOpen(true);
   }, [updateMobileMenuTop]);
 
-  const closeDesktopTeacherMenu = useCallback(() => {
-    setIsDesktopTeacherMenuOpen(false);
-  }, []);
-
-  const closeDesktopAdminMenu = useCallback(() => {
-    setIsDesktopAdminMenuOpen(false);
-  }, []);
-
   const closeDesktopSubmenus = useCallback(() => {
-    closeDesktopTeacherMenu();
-    closeDesktopAdminMenu();
-  }, [closeDesktopAdminMenu, closeDesktopTeacherMenu]);
+    setDesktopMenuOpen(null);
+  }, []);
 
-  const toggleDesktopAdminMenu = useCallback(() => {
-    setIsDesktopAdminMenuOpen((previous) => {
-      if (!previous) {
-        setIsDesktopTeacherMenuOpen(false);
-      }
-
-      return !previous;
-    });
+  const toggleDesktopMenu = useCallback((menu: Exclude<DesktopMenu, null>) => {
+    setDesktopMenuOpen((previous) => (previous === menu ? null : menu));
   }, []);
 
   const toggleMobileMenu = useCallback(() => {
@@ -185,11 +178,6 @@ export function SiteHeader() {
     openMobileMenu();
   }, [closeMobileMenu, isMobileMenuOpen, openMobileMenu]);
 
-  const isTeacherSectionActive =
-    (pathname.startsWith("/teacher/") &&
-      !pathname.startsWith("/teacher/login") &&
-      !pathname.startsWith("/teacher/register")) ||
-    pathname.startsWith("/emploi-du-temps");
   const isAuthenticated = Boolean(authUser);
   const isAdmin = authUser?.role === "admin";
   const isParent = authUser?.role === "parent";
@@ -201,40 +189,48 @@ export function SiteHeader() {
     matchPrefix: "/teacher/premium",
     icon: "✨",
   };
-  // Mon atelier : 3 groupes de fiches et de jeux, puis « Mon espace » (dépend du compte).
+  // « Mon espace » dépend du compte.
   const espaceLinks: NavItem[] = [
     mesDocumentsLink,
     ...(isParent ? [] : [contactsLink, notificationsLink, verificationLink]),
     premiumLink,
   ];
-  const atelierGroups: Array<{ title: string; links: NavItem[] }> = [
-    ...MENU_GROUPS.map((group) => ({
-      title: group.title,
-      links: group.entries.map(atelierEntryToNavItem),
-    })),
-    { title: "Mon espace", links: espaceLinks },
+  type MenuGroup = { title: string; links: NavItem[] };
+  const atelierGroups: MenuGroup[] = MENU_GROUPS.map((group) => ({
+    title: group.title,
+    links: group.entries.map(atelierEntryToNavItem),
+  }));
+  const classeGroups: MenuGroup[] = [
+    { title: CLASSE_MENU_TITLE, links: CLASSE_ENTRIES.map(atelierEntryToNavItem) },
   ];
+  const espaceGroups: MenuGroup[] = [{ title: "Mon espace", links: espaceLinks }];
+  const isAnyActive = (groups: MenuGroup[]) =>
+    groups.some((group) => group.links.some((item) => isLinkActive(pathname, item)));
+  const isAtelierActive = isAnyActive(atelierGroups);
+  const isClasseActive = isAnyActive(classeGroups);
+  const isEspaceActive = isAnyActive(espaceGroups) || pathname.startsWith(notificationsLink.href);
   const mobileOrderedGroups: Array<{ title: string; links: NavItem[]; pills?: boolean }> = [
     {
       title: "Accueil",
-      links: [homeLink, packsLink, scheduleLink, ...(isAuthenticated ? [purchasesLink] : [])],
+      links: [
+        homeLink,
+        packsLink,
+        // Connecté : l'emploi du temps est dans la section « Organiser la classe ».
+        ...(showTeacherNavigation ? [] : [scheduleLink]),
+        ...(isAuthenticated ? [purchasesLink] : []),
+      ],
     },
     ...(showTeacherNavigation
-      ? [{ title: "Mon atelier", links: [] as NavItem[], pills: true }, ...atelierGroups]
+      ? [
+          { title: "Mon atelier", links: [] as NavItem[], pills: true },
+          ...atelierGroups,
+          ...classeGroups,
+          ...espaceGroups,
+        ]
       : []),
     ...(showTeacherNavigation && isAdmin ? [{ title: "Administration", links: adminLinks }] : []),
     { title: "Forum", links: [forumLink] },
   ];
-
-  const toggleDesktopTeacherMenu = useCallback(() => {
-    setIsDesktopTeacherMenuOpen((previous) => {
-      if (!previous) {
-        setIsDesktopAdminMenuOpen(false);
-      }
-
-      return !previous;
-    });
-  }, []);
 
   const mobileMenuStyle = {
     "--site-mobile-menu-top": `${mobileMenuTop}px`,
@@ -249,8 +245,8 @@ export function SiteHeader() {
       }
 
       if (
-        !desktopTeacherMenuRef.current?.contains(relatedTarget) &&
-        !desktopAdminMenuRef.current?.contains(relatedTarget)
+        !desktopMenusRef.current?.contains(relatedTarget) &&
+        !desktopClasseMenuRef.current?.contains(relatedTarget)
       ) {
         closeDesktopSubmenus();
       }
@@ -292,14 +288,14 @@ export function SiteHeader() {
       }
 
       if (
-        !desktopTeacherMenuRef.current?.contains(target) &&
-        !desktopAdminMenuRef.current?.contains(target)
+        !desktopMenusRef.current?.contains(target) &&
+        !desktopClasseMenuRef.current?.contains(target)
       ) {
         closeDesktopSubmenus();
       }
     };
 
-    if (!isDesktopTeacherMenuOpen && !isDesktopAdminMenuOpen) {
+    if (!desktopMenuOpen) {
       return;
     }
 
@@ -310,7 +306,7 @@ export function SiteHeader() {
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("touchstart", handlePointerDown);
     };
-  }, [closeDesktopSubmenus, isDesktopAdminMenuOpen, isDesktopTeacherMenuOpen]);
+  }, [closeDesktopSubmenus, desktopMenuOpen]);
 
   useEffect(() => {
     closeMenus();
@@ -321,7 +317,7 @@ export function SiteHeader() {
       return;
     }
 
-    if (!isDesktopTeacherMenuOpen && !isDesktopAdminMenuOpen && !isMobileMenuOpen) {
+    if (!desktopMenuOpen && !isMobileMenuOpen) {
       return;
     }
 
@@ -335,7 +331,7 @@ export function SiteHeader() {
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [closeMenus, isDesktopAdminMenuOpen, isDesktopTeacherMenuOpen, isMobileMenuOpen]);
+  }, [closeMenus, desktopMenuOpen, isMobileMenuOpen]);
 
   useEffect(() => {
     if (typeof document === "undefined") {
@@ -518,6 +514,16 @@ export function SiteHeader() {
     textDecoration: "none",
   };
 
+  const verifiedBadgeLinkStyle: CSSProperties = {
+    display: "inline-flex",
+    alignItems: "center",
+    marginLeft: "2px",
+    padding: "2px",
+    borderRadius: "999px",
+    textDecoration: "none",
+    lineHeight: 0,
+  };
+
   const unverifiedPillStyle: CSSProperties = {
     ...verifiedPillStyle,
     background: "rgba(242,139,130,0.16)",
@@ -597,6 +603,44 @@ export function SiteHeader() {
     transition: "transform 0.2s",
     transform: isOpen ? "rotate(180deg)" : "rotate(0)",
   });
+
+  const renderDesktopGroups = (groups: MenuGroup[], showTitles = true) =>
+    groups.map((group, groupIndex) => (
+      <div
+        key={group.title}
+        role="group"
+        aria-label={group.title}
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          gap: "2px",
+          ...(groupIndex > 0
+            ? {
+                borderTop: "1px solid rgba(134,98,175,0.15)",
+                marginTop: "4px",
+                paddingTop: "6px",
+              }
+            : {}),
+        }}
+      >
+        {showTitles ? <span style={dropdownTitleStyle}>{group.title}</span> : null}
+        {group.links.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            style={dropdownLinkStyle(isLinkActive(pathname, item))}
+            onClick={closeMenus}
+          >
+            {item.icon ? (
+              <span style={iconStyle} aria-hidden="true">
+                {item.icon}
+              </span>
+            ) : null}
+            <span>{item.label}</span>
+          </Link>
+        ))}
+      </div>
+    ));
 
   return (
     <header style={{ position: "sticky", top: 0, zIndex: 42, width: "100%" }}>
@@ -701,16 +745,32 @@ export function SiteHeader() {
                 ) : null}
                 <span>{packsLink.label}</span>
               </Link>
-              <Link
-                href={scheduleLink.href}
-                style={navLinkStyle(isLinkActive(pathname, scheduleLink))}
-                onClick={closeMenus}
-              >
-                <span style={iconStyle} aria-hidden="true">
-                  {scheduleLink.icon}
-                </span>
-                <span>{scheduleLink.label}</span>
-              </Link>
+              <div ref={desktopClasseMenuRef} style={{ position: "relative" }}>
+                <button
+                  type="button"
+                  style={navLinkStyle(isClasseActive)}
+                  onClick={() => toggleDesktopMenu("classe")}
+                  aria-expanded={desktopMenuOpen === "classe"}
+                  aria-haspopup="menu"
+                  aria-controls="desktop-classe-submenu"
+                >
+                  <span style={iconStyle} aria-hidden="true">
+                    🏫
+                  </span>
+                  <span>{CLASSE_MENU_TITLE}</span>
+                  <span style={arrowStyle(desktopMenuOpen === "classe")} aria-hidden="true">
+                    ▾
+                  </span>
+                </button>
+                <div
+                  id="desktop-classe-submenu"
+                  style={dropdownPanelStyle(desktopMenuOpen === "classe")}
+                  role="menu"
+                  onBlurCapture={closeDesktopSubmenusIfBlurredOutside}
+                >
+                  {renderDesktopGroups(classeGroups, false)}
+                </div>
+              </div>
               {isAuthenticated ? (
                 <Link
                   href={purchasesLink.href}
@@ -727,133 +787,143 @@ export function SiteHeader() {
               ) : null}
               {showTeacherNavigation ? (
                 <>
-                  <div ref={desktopTeacherMenuRef} style={{ position: "relative" }}>
-                    <button
-                      type="button"
-                      style={navLinkStyle(isTeacherSectionActive)}
-                      onClick={toggleDesktopTeacherMenu}
-                      aria-expanded={isDesktopTeacherMenuOpen}
-                      aria-haspopup="menu"
-                      aria-controls="desktop-teacher-submenu"
-                    >
-                      <span style={iconStyle} aria-hidden="true">
-                        🧭
-                      </span>
-                      <span>Mon atelier</span>
-                      <span style={arrowStyle(isDesktopTeacherMenuOpen)} aria-hidden="true">
-                        ▾
-                      </span>
-                    </button>
-                    {authUser?.role === "teacher" && authUser.verified ? (
-                      <Link
-                        href="/teacher/verification"
-                        style={verifiedPillStyle}
-                        onClick={closeMenus}
-                      >
-                        Enseignant vérifié
-                      </Link>
-                    ) : null}
-                    {authUser?.role === "teacher" && authUser.verified === false ? (
-                      <Link
-                        href="/teacher/verification"
-                        style={unverifiedPillStyle}
-                        onClick={closeMenus}
-                      >
-                        Vérifier que je suis enseignant
-                      </Link>
-                    ) : null}
-                    <div
-                      id="desktop-teacher-submenu"
-                      style={dropdownPanelStyle(isDesktopTeacherMenuOpen)}
-                      role="menu"
-                      onBlurCapture={closeDesktopSubmenusIfBlurredOutside}
-                    >
-                      {/* Notifications reste dans la barre du haut (et le menu mobile). */}
-                      {atelierGroups.map((group, groupIndex) => {
-                        const links = group.links.filter(
-                          (item) => item.href !== notificationsLink.href,
-                        );
-                        return (
-                          <div
-                            key={group.title}
-                            role="group"
-                            aria-label={group.title}
-                            style={{
-                              display: "flex",
-                              flexDirection: "column",
-                              gap: "2px",
-                              ...(groupIndex > 0
-                                ? {
-                                    borderTop: "1px solid rgba(134,98,175,0.15)",
-                                    marginTop: "4px",
-                                    paddingTop: "6px",
-                                  }
-                                : {}),
-                            }}
-                          >
-                            <span style={dropdownTitleStyle}>{group.title}</span>
-                            {links.map((item) => (
-                              <Link
-                                key={item.href}
-                                href={item.href}
-                                style={dropdownLinkStyle(isLinkActive(pathname, item))}
-                                onClick={closeMenus}
-                              >
-                                {item.icon ? (
-                                  <span style={iconStyle} aria-hidden="true">
-                                    {item.icon}
-                                  </span>
-                                ) : null}
-                                <span>{item.label}</span>
-                              </Link>
-                            ))}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                  {isAdmin ? (
-                    <div ref={desktopAdminMenuRef} style={{ position: "relative" }}>
+                  <div ref={desktopMenusRef} style={{ display: "contents" }}>
+                    <div style={{ position: "relative" }}>
                       <button
                         type="button"
-                        style={navLinkStyle(false)}
-                        onClick={toggleDesktopAdminMenu}
-                        aria-expanded={isDesktopAdminMenuOpen}
+                        style={navLinkStyle(isAtelierActive)}
+                        onClick={() => toggleDesktopMenu("atelier")}
+                        aria-expanded={desktopMenuOpen === "atelier"}
                         aria-haspopup="menu"
-                        aria-controls="desktop-admin-submenu"
+                        aria-controls="desktop-teacher-submenu"
                       >
                         <span style={iconStyle} aria-hidden="true">
-                          🛡️
+                          🧭
                         </span>
-                        <span>Administration</span>
-                        <span style={arrowStyle(isDesktopAdminMenuOpen)} aria-hidden="true">
+                        <span>Mon atelier</span>
+                        <span style={arrowStyle(desktopMenuOpen === "atelier")} aria-hidden="true">
+                          ▾
+                        </span>
+                      </button>
+                      {authUser?.role === "teacher" && authUser.verified ? (
+                        <Link
+                          href="/teacher/verification"
+                          style={verifiedBadgeLinkStyle}
+                          onClick={closeMenus}
+                          title="Enseignant vérifié"
+                          aria-label="Enseignant vérifié"
+                        >
+                          <VerifiedBadge />
+                        </Link>
+                      ) : null}
+                      {authUser?.role === "teacher" && authUser.verified === false ? (
+                        <Link
+                          href="/teacher/verification"
+                          style={unverifiedPillStyle}
+                          onClick={closeMenus}
+                        >
+                          Vérifier que je suis enseignant
+                        </Link>
+                      ) : null}
+                      <div
+                        id="desktop-teacher-submenu"
+                        style={dropdownPanelStyle(desktopMenuOpen === "atelier")}
+                        role="menu"
+                        onBlurCapture={closeDesktopSubmenusIfBlurredOutside}
+                      >
+                        {renderDesktopGroups(atelierGroups)}
+                      </div>
+                    </div>
+                    <div style={{ position: "relative" }}>
+                      <button
+                        type="button"
+                        style={navLinkStyle(isEspaceActive)}
+                        onClick={() => toggleDesktopMenu("espace")}
+                        aria-expanded={desktopMenuOpen === "espace"}
+                        aria-haspopup="menu"
+                        aria-controls="desktop-espace-submenu"
+                      >
+                        <span style={iconStyle} aria-hidden="true">
+                          👤
+                        </span>
+                        <span>Mon espace</span>
+                        <span style={arrowStyle(desktopMenuOpen === "espace")} aria-hidden="true">
                           ▾
                         </span>
                       </button>
                       <div
-                        id="desktop-admin-submenu"
-                        style={dropdownPanelStyle(isDesktopAdminMenuOpen)}
+                        id="desktop-espace-submenu"
+                        style={dropdownPanelStyle(desktopMenuOpen === "espace")}
                         role="menu"
                         onBlurCapture={closeDesktopSubmenusIfBlurredOutside}
                       >
-                        {adminLinks.map((item) => (
-                          <Link
-                            key={item.href}
-                            href={item.href}
-                            style={dropdownLinkStyle(isLinkActive(pathname, item))}
-                            onClick={closeMenus}
+                        {/* Notifications reste dans la barre du haut (et le menu mobile). */}
+                        {/* Le badge du compte est ici pour que la barre tienne sur une ligne. */}
+                        {authUser ? (
+                          <span
+                            style={{
+                              ...roleBadgeStyle,
+                              alignSelf: "flex-start",
+                              margin: "4px 6px 4px",
+                            }}
                           >
-                            {item.icon ? (
-                              <span style={iconStyle} aria-hidden="true">
-                                {item.icon}
-                              </span>
-                            ) : null}
-                            <span>{item.label}</span>
-                          </Link>
-                        ))}
+                            {roleBadgeLabel(authUser.role)}
+                          </span>
+                        ) : null}
+                        {renderDesktopGroups(
+                          espaceGroups.map((group) => ({
+                            ...group,
+                            links: group.links.filter(
+                              (item) => item.href !== notificationsLink.href,
+                            ),
+                          })),
+                          false,
+                        )}
                       </div>
                     </div>
-                  ) : null}
+                    {isAdmin ? (
+                      <div style={{ position: "relative" }}>
+                        <button
+                          type="button"
+                          style={navLinkStyle(false)}
+                          onClick={() => toggleDesktopMenu("admin")}
+                          aria-expanded={desktopMenuOpen === "admin"}
+                          aria-haspopup="menu"
+                          aria-controls="desktop-admin-submenu"
+                        >
+                          <span style={iconStyle} aria-hidden="true">
+                            🛡️
+                          </span>
+                          <span>Administration</span>
+                          <span style={arrowStyle(desktopMenuOpen === "admin")} aria-hidden="true">
+                            ▾
+                          </span>
+                        </button>
+                        <div
+                          id="desktop-admin-submenu"
+                          style={dropdownPanelStyle(desktopMenuOpen === "admin")}
+                          role="menu"
+                          onBlurCapture={closeDesktopSubmenusIfBlurredOutside}
+                        >
+                          {adminLinks.map((item) => (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              style={dropdownLinkStyle(isLinkActive(pathname, item))}
+                              onClick={closeMenus}
+                            >
+                              {item.icon ? (
+                                <span style={iconStyle} aria-hidden="true">
+                                  {item.icon}
+                                </span>
+                              ) : null}
+                              <span>{item.label}</span>
+                            </Link>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null}
+                  </div>
                   {canReceiveNotifications ? (
                     <Link
                       href={notificationsLink.href}
@@ -899,9 +969,6 @@ export function SiteHeader() {
                   <span>{forumLink.label}</span>
                 </Link>
               )}
-              {isAuthenticated && authUser ? (
-                <span style={roleBadgeStyle}>{roleBadgeLabel(authUser.role)}</span>
-              ) : null}
               {isAuthenticated ? (
                 <button
                   type="button"
@@ -1037,10 +1104,12 @@ export function SiteHeader() {
               {group.pills && authUser?.role === "teacher" && authUser.verified ? (
                 <Link
                   href="/teacher/verification"
-                  style={{ ...verifiedPillStyle, alignSelf: "flex-start" }}
+                  style={{ ...verifiedBadgeLinkStyle, marginLeft: "8px", alignSelf: "flex-start" }}
                   onClick={closeMenus}
+                  title="Enseignant vérifié"
+                  aria-label="Enseignant vérifié"
                 >
-                  Enseignant vérifié
+                  <VerifiedBadge size={22} />
                 </Link>
               ) : null}
               {group.pills && authUser?.role === "teacher" && authUser.verified === false ? (

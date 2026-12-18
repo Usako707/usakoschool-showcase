@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { AtelierBlocks } from "@/components/atelier/atelier-blocks";
+import { UpcomingLevels } from "@/components/packs/upcoming-levels";
 import { JsonLd } from "@/components/seo/json-ld";
 import { getSiteUrl, pageSocial, SITE_DESCRIPTION, SITE_NAME } from "@/lib/seo";
 
@@ -131,6 +132,8 @@ export default function HomePage() {
         <div style={{ borderTop: "1px solid rgba(134,98,175,0.15)", paddingTop: "40px" }}>
           <AtelierBlocks />
         </div>
+
+        <UpcomingLevels />
 
         <p className="text-sm text-center" style={{ color: "#64748b", marginTop: "40px" }}>
           Une question, une idée ?{" "}

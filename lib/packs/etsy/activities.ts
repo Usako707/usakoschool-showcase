@@ -29,6 +29,11 @@ import type { PackConfig } from "@/lib/packs/etsy/config";
 import { buildLetterSheets, LETTER_PICTURES, type PictureWord } from "@/lib/packs/etsy/letter-pack";
 import { buildNoelSheets } from "@/lib/packs/etsy/noel-pack";
 import { buildHiverSheets, HIVER_ASSETS } from "@/lib/packs/etsy/hiver-pack";
+import {
+  buildNouvelAnSheets,
+  NOUVEL_AN_ASSETS,
+  NOUVEL_AN_COVER,
+} from "@/lib/packs/etsy/nouvel-an-chinois-pack";
 import { buildNumberSheets } from "@/lib/packs/etsy/number-pack";
 import { buildPsExtraSheets } from "@/lib/packs/etsy/ps-sheets";
 
@@ -104,6 +109,21 @@ function labelForGroup(
   if (focus === "noel" && group === "lettres") {
     return "Lettres des mots de Noël à tracer et à retrouver";
   }
+  if (focus === "nouvel-an-chinois") {
+    const upTo = numberMax <= 5 ? 5 : 10;
+    if (group === "nombres") {
+      return "Compter jusqu'à " + upTo + " : lanternes, raviolis, enveloppes, pétards et chèvres";
+    }
+    if (group === "graphisme") return "Graphisme : lanternes, dragon, écailles, feu d'artifice et danse du lion";
+    if (group === "vocab") return "Mots de la fête à relier, coller ou écrire";
+    if (group === "lettres") return "Tracer, trouver la première lettre et écrire";
+    if (group === "atelier") {
+      return levelId === "MS"
+        ? "Lanterne à décorer, gommettes et suites logiques"
+        : "Lanterne à décorer et suites logiques";
+    }
+    if (group === "coloriage") return "Coloriages au trait : la chèvre et le lion";
+  }
   if (focus === "hiver" && group === "nombres") {
     return "Compter les flocons et la neige";
   }
@@ -141,6 +161,44 @@ async function loadDataUrl(root: string, publicPath: string): Promise<string | n
   } catch {
     return `data:image/png;base64,${readFileSync(file).toString("base64")}`;
   }
+}
+
+// Pack Nouvel An chinois : recadrage sur le dessin (canal alpha) en pleine
+// résolution, puis réduction. Les traits gardent leur transparence pour que le
+// remplissage du corrigé reste visible derrière.
+async function loadNouvelAnImage(
+  root: string,
+  publicPath: string,
+  keepAlpha: boolean,
+): Promise<string | null> {
+  const file = path.join(root, "public", publicPath.replace(/^\//, ""));
+  if (!existsSync(file)) return null;
+  const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { width, height, channels } = info;
+  let minX = width;
+  let minY = height;
+  let maxX = -1;
+  let maxY = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      if ((data[(y * width + x) * channels + 3] ?? 0) <= 16) continue;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+      if (y < minY) minY = y;
+      if (y > maxY) maxY = y;
+    }
+  }
+  let image = sharp(file);
+  if (maxX >= minX && maxY >= minY) {
+    image = image.extract({ left: minX, top: minY, width: maxX - minX + 1, height: maxY - minY + 1 });
+  }
+  image = image.resize({ width: 800, height: 800, fit: "inside", withoutEnlargement: true });
+  if (keepAlpha) {
+    const buffer = await image.png({ compressionLevel: 9 }).toBuffer();
+    return "data:image/png;base64," + buffer.toString("base64");
+  }
+  const buffer = await image.flatten({ background: "#ffffff" }).jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+  return "data:image/jpeg;base64," + buffer.toString("base64");
 }
 
 // PNG qui garde sa transparence (illustrations du pack hiver).
@@ -850,6 +908,46 @@ async function prepareHiverPack(
   };
 }
 
+async function prepareNouvelAnPack(
+  config: PackConfig,
+  root: string,
+): Promise<{ activities: Activity[]; images: string[]; themeLabel: string; warnings: string[] }> {
+  if (config.levelId !== "MS" && config.levelId !== "GS") {
+    throw new Error("Le pack Nouvel An chinois existe en MS et en GS.");
+  }
+  const warnings: string[] = [];
+  const images: Record<string, string> = {};
+  const urls = [
+    ...wordsForPack(config).map((word) => word.imageUrl),
+    ...Object.values(NOUVEL_AN_ASSETS),
+  ];
+  for (const url of urls) {
+    if (images[url]) continue;
+    const keepAlpha = /\/(trait-[a-z-]+|lanterne-vide)\.png$/.test(url);
+    const data = await loadNouvelAnImage(root, url, keepAlpha);
+    if (!data) {
+      warnings.push("Image absente: " + url);
+      continue;
+    }
+    images[url] = data;
+  }
+  const missing = Object.values(NOUVEL_AN_ASSETS).filter((url) => !images[url]);
+  if (missing.length > 0) throw new Error("Images manquantes : " + missing.join(", "));
+  const built = buildNouvelAnSheets(images, config.seed, config.levelId);
+  return {
+    activities: built.map((item) => ({
+      label: item.label,
+      group: item.group,
+      priority: 1,
+      student: item.student,
+      answer: item.answer,
+    })),
+    images: NOUVEL_AN_COVER.map((url) => images[url]).filter((item): item is string => Boolean(item)),
+    themeLabel: config.themeLabel ?? "Nouvel An chinois",
+    warnings,
+  };
+}
+
 export async function prepareActivities(
   config: PackConfig,
   root: string,
@@ -858,6 +956,7 @@ export async function prepareActivities(
   if (config.focus === "nombres") return prepareNumberPack(config, root);
   if (config.focus === "noel") return prepareNoelPack(config, root);
   if (config.focus === "hiver") return prepareHiverPack(config, root);
+  if (config.focus === "nouvel-an-chinois") return prepareNouvelAnPack(config, root);
   const theme = getVocabTheme(config.themeId);
   const themeLabel = config.themeLabel ?? theme.title;
   const words = wordsForPack(config);

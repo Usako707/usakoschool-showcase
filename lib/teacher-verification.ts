@@ -582,3 +582,89 @@ export async function readPendingProofPath(userId: bigint) {
 
   return { path: resolved, fileName: user.pendingProofName || "justificatif" };
 }
+
+// Action de l'administration sur le badge « Enseignant vérifié » d'un compte enseignant.
+// Valider : le compte devient vérifié, comme après une vérification acceptée.
+// Retirer : le compte revient exactement à l'état d'un compte jamais vérifié
+// (verifiedAt, méthode, adresse académique, parrain et justificatif effacés),
+// et il peut refaire une vérification ensuite.
+export async function setTeacherBadgeByAdmin(params: {
+  userId: bigint;
+  action: "validate" | "remove";
+  actorUserId: bigint;
+}) {
+  const user = await prisma.user.findUnique({
+    where: { id: params.userId },
+    select: { id: true, role: true, verifiedAt: true, pendingProofUrl: true },
+  });
+
+  if (!user) {
+    return failure("Compte introuvable.", 404);
+  }
+
+  if (user.role !== "teacher") {
+    return failure("Le badge ne concerne que les comptes enseignant.", 400);
+  }
+
+  if (params.action === "validate") {
+    if (user.verifiedAt) {
+      return failure("Ce compte a déjà le badge.", 409);
+    }
+
+    await removeProofFile(user.pendingProofUrl);
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: {
+          verifiedAt: new Date(),
+          // Pas de nouvelle valeur d'enum : une validation par l'administration
+          // se reconnaît à un compte vérifié sans méthode.
+          verificationMethod: null,
+          verificationEmail: null,
+          sponsoredByUserId: null,
+          ...clearedChallenge,
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: user.id,
+          type: "account_verified",
+          title: "Compte vérifié",
+          body: "L'administration a validé ton badge Enseignant vérifié. Tu peux partager, publier et écrire sur le forum.",
+          actorUserId: params.actorUserId,
+        },
+      });
+    });
+
+    return { status: "validated" as const };
+  }
+
+  if (!user.verifiedAt) {
+    return failure("Ce compte n'a pas le badge.", 409);
+  }
+
+  await removeProofFile(user.pendingProofUrl);
+  await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        verifiedAt: null,
+        verificationMethod: null,
+        verificationEmail: null,
+        sponsoredByUserId: null,
+        ...clearedChallenge,
+      },
+    });
+    await tx.notification.create({
+      data: {
+        userId: user.id,
+        type: "account_verified",
+        title: "Badge Enseignant vérifié retiré",
+        body: "L'administration a retiré ton badge Enseignant vérifié. Tu peux refaire une vérification depuis ta page Vérification.",
+        actorUserId: params.actorUserId,
+      },
+    });
+  });
+
+  return { status: "removed" as const };
+}

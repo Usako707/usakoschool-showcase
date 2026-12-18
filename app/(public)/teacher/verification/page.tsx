@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { VerifiedBadge } from "@/components/navigation/verified-badge";
 import { ACADEMIC_DOMAIN_HINT } from "@/lib/academic-domains";
 
 type AuthMode = "loading" | "guest" | "forbidden" | "auth";
@@ -296,6 +297,22 @@ export default function TeacherVerificationPage() {
         </p>
       </div>
 
+      <section
+        style={{
+          ...sectionCardStyle,
+          flexDirection: "row",
+          alignItems: "center",
+          gap: "14px",
+          background: "#f4f0fa",
+        }}
+      >
+        <VerifiedBadge size={32} />
+        <p className="text-sm" style={{ color: "#1c2857", margin: 0 }}>
+          Ce badge indique que le compte appartient à un enseignant dont UsakoSchool a vérifié le
+          statut.
+        </p>
+      </section>
+
       <section style={sectionCardStyle}>
         {status.verified ? (
           <>
@@ -303,7 +320,7 @@ export default function TeacherVerificationPage() {
               Enseignant vérifié
             </h2>
             <p className="text-sm" style={{ color: "#64748b", margin: 0 }}>
-              {methodLabel(status.method)}
+              {status.method ? methodLabel(status.method) : "Validé par l'administration"}
               {status.verificationEmail ? ` · ${status.verificationEmail}` : ""}
               {status.sponsor ? ` · parrainé par ${status.sponsor.name}` : ""}
             </p>

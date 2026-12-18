@@ -320,6 +320,7 @@ export function buildMysteryPdf(
   sheet: MysterySheet,
   variant: SheetVariant,
   levelLabel?: string,
+  studentInstruction?: string,
 ): ArrayBuffer {
   const pdf = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
   const level = getLevel(sheet.levelId);
@@ -352,7 +353,9 @@ export function buildMysteryPdf(
     });
   }
 
-  const lines = pdf.splitTextToSize(instruction(sheet, variant), PAGE_W - layout.margin * 2);
+  const shownInstruction =
+    variant === "eleve" && studentInstruction ? studentInstruction : instruction(sheet, variant);
+  const lines = pdf.splitTextToSize(shownInstruction, PAGE_W - layout.margin * 2);
   pdf.setFontSize(10);
   pdf.text(lines, layout.margin, 28);
 

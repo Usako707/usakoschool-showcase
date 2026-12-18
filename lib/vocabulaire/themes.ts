@@ -261,6 +261,24 @@ export const VOCAB_THEMES: readonly VocabTheme[] = [
       ["ruban", "ruban"],
     ]),
   },
+  {
+    id: "nouvel-an-chinois",
+    title: "Nouvel An chinois",
+    words: words("nouvel-an-chinois", [
+      ["lanterne", "lanterne"],
+      ["dragon", "dragon"],
+      ["chevre", "chèvre"],
+      ["enveloppe", "enveloppe"],
+      ["lion", "lion"],
+      ["ravioli", "ravioli"],
+      ["petard", "pétard"],
+      ["baguettes", "baguettes"],
+      ["eventail", "éventail"],
+      ["tambour", "tambour"],
+      ["mandarine", "mandarine"],
+      ["feu", "feu d'artifice", "feu-artifice"],
+    ]),
+  },
 ];
 
 const BY_ID = new Map(VOCAB_THEMES.map((theme) => [theme.id, theme]));

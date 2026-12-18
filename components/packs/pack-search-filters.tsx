@@ -4,6 +4,7 @@ import { createContext, useContext, useMemo, useState, type ReactNode } from "re
 
 import {
   PACK_LEVEL_FILTERS,
+  UPCOMING_PACK_LEVELS,
   packMatchesFilters,
   type PackFilterInput,
   type PackLevelFilter,
@@ -94,6 +95,41 @@ export function PackSearchFilters({
             </button>
           );
         })}
+        {UPCOMING_PACK_LEVELS.map((level) => (
+          <span
+            key={level}
+            aria-disabled="true"
+            title={`${level} : bientôt disponible`}
+            className="font-bold text-sm"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              padding: "7px 8px 7px 14px",
+              borderRadius: "999px",
+              background: "rgba(148,163,184,0.10)",
+              color: "#94a3b8",
+              border: "1px dashed rgba(148,163,184,0.55)",
+              cursor: "not-allowed",
+              userSelect: "none",
+            }}
+          >
+            <span>{level}</span>
+            <span
+              style={{
+                borderRadius: "999px",
+                padding: "2px 7px",
+                fontSize: "10px",
+                fontWeight: 700,
+                color: "#6b4d91",
+                background: "rgba(134,98,175,0.12)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Bientôt disponible
+            </span>
+          </span>
+        ))}
       </div>
     </div>
   );
