@@ -103,7 +103,11 @@ test("pages légales : liens dans le pied de page et champs à compléter", () =
   assert.ok(identity.includes("989 210 521"));
   assert.ok(identity.includes("Annecy 989 210 521 (immatriculée le 15/07/2025)"));
   assert.ok(identity.includes("80 Allée des Eperons, 74330 Sillingy, France"));
-  assert.ok(identity.includes("contact@usakoschool.fr"));
+  assert.ok(identity.includes('"contact"'));
+  assert.ok(identity.includes('"usakoschool.fr"'));
+  // L'adresse ne doit jamais revenir en entier : elle serait recoltee par les robots.
+  assert.ok(!identity.includes("contact@usakoschool.fr"));
+  assert.ok(!identity.includes("mailto:"));
   assert.ok(identity.includes("TVA non applicable, art. 293 B du CGI"));
   assert.match(identity, /SIREN/);
   assert.ok(!identity.includes("SIRET :"));

@@ -37,9 +37,9 @@ export const COLORIAGE_ENTRY: AtelierEntry = {
 
 export const MATHS_ENTRY: AtelierEntry = {
   href: "/teacher/gommettes",
-  label: "Maths",
+  label: "Gommettes et dominos",
   icon: "🔢",
-  description: "Gommettes, dominos et jeux à découper, de la PS au CE2.",
+  description: "Gommettes, dominos et jeux à découper, de la petite à la grande section.",
   access: "mixed",
 };
 
@@ -116,13 +116,11 @@ export const CATALOGUE_ENTRY: AtelierEntry = {
   access: "catalogue",
 };
 
-export const CREER_ENTRIES: AtelierEntry[] = [
-  COLORIAGE_ENTRY,
-  MATHS_ENTRY,
-  VOCABULAIRE_ENTRY,
-  LECTURE_ENTRY,
-  MATHS_CP_ENTRY,
-];
+export const MATERNELLE_ENTRIES: AtelierEntry[] = [MATHS_ENTRY, VOCABULAIRE_ENTRY, COLORIAGE_ENTRY];
+
+export const CP_ENTRIES: AtelierEntry[] = [LECTURE_ENTRY, MATHS_CP_ENTRY];
+
+export const CREER_ENTRIES: AtelierEntry[] = [...MATERNELLE_ENTRIES, ...CP_ENTRIES];
 
 export const JEUX_ENTRIES: AtelierEntry[] = [PACKS_ENTRY, DOBBLE_ENTRY];
 
@@ -154,9 +152,10 @@ export const HOME_BLOCKS: AtelierBlock[] = [
   },
 ];
 
-// Les groupes du menu « Mon atelier ».
+// Les groupes du menu « Mon atelier » (menu déroulant et menu mobile), rangés par niveau.
 export const MENU_GROUPS: { title: string; entries: AtelierEntry[] }[] = [
-  { title: "Créer une fiche", entries: CREER_ENTRIES },
+  { title: "Maternelle (PS · MS · GS)", entries: MATERNELLE_ENTRIES },
+  { title: "CP", entries: CP_ENTRIES },
   { title: "Jeux à composer", entries: JEUX_ENTRIES },
 ];
 

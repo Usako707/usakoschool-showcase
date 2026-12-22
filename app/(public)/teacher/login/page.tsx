@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 import { AuthPageShell } from "@/components/layout/auth-page-shell";
+import { PasswordInput } from "@/components/ui/password-input";
 import { safeReturnPath } from "@/lib/auth/email-verified";
 
 type FormState = {
@@ -134,9 +135,8 @@ export default function TeacherLoginPage() {
               >
                 Mot de passe
               </label>
-              <input
+              <PasswordInput
                 id="password"
-                type="password"
                 autoComplete="current-password"
                 value={form.password}
                 onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))}

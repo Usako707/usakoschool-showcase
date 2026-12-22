@@ -432,3 +432,32 @@ export function buildSchoolInviteMail(input: {
     ...content,
   };
 }
+
+export function buildLevelOpeningMail(input: {
+  level: string;
+  siteUrl?: string;
+}): SchoolMailContent & { subject: string } {
+  const packsUrl = `${(input.siteUrl ?? "").replace(/\/$/, "")}/packs`;
+  const content = renderSchoolMail({
+    title: `Le ${input.level} est arrivé sur UsakoSchool`,
+    preheader: `Tu avais demandé à être prévenue de l'ouverture du ${input.level}. C'est fait.`,
+    siteUrl: input.siteUrl,
+    footerReason: `Tu reçois ce mail parce que tu as demandé à être prévenue de l'ouverture du ${input.level} sur UsakoSchool. Tu ne recevras pas d'autre message au titre de cette demande.`,
+    blocks: [
+      { type: "paragraph", text: "Bonjour," },
+      {
+        type: "paragraph",
+        text: `Tu avais demandé à être prévenue de l'ouverture du ${input.level}. Les premières fiches sont en ligne.`,
+      },
+      { type: "button", label: `Voir les fiches ${input.level}`, href: packsUrl },
+      {
+        type: "note",
+        text: "C'est le seul message que tu recevras pour cette demande. Si tu as coché la lettre d'information, elle arrive séparément et tu peux t'en désinscrire à tout moment.",
+      },
+    ],
+  });
+  return {
+    subject: sanitizeHeader(`Le ${input.level} est arrivé sur UsakoSchool`),
+    ...content,
+  };
+}

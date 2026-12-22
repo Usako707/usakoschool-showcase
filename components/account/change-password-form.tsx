@@ -2,6 +2,8 @@
 
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
+
 import { PASSWORD_MIN_LENGTH } from "@/lib/auth/password-rules";
 
 const fieldStyle = {
@@ -59,8 +61,7 @@ export function ChangePasswordForm() {
     >
       <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
         Mot de passe actuel
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="current-password"
           value={current}
           onChange={(event) => setCurrent(event.target.value)}
@@ -70,8 +71,7 @@ export function ChangePasswordForm() {
       </label>
       <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
         Nouveau mot de passe
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="new-password"
           value={next}
           onChange={(event) => setNext(event.target.value)}
@@ -83,8 +83,7 @@ export function ChangePasswordForm() {
       </label>
       <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
         Répète le nouveau mot de passe
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="new-password"
           value={confirm}
           onChange={(event) => setConfirm(event.target.value)}

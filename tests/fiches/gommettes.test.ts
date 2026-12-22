@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -9,7 +10,12 @@ import {
 } from "../../lib/fiches/access";
 import { dotPositions } from "../../lib/gommettes/dots";
 import { exerciseCount, generateMathSheet, sheetNumbers } from "../../lib/gommettes/generate";
-import { MATH_LEVELS } from "../../lib/gommettes/levels";
+import {
+  getMathLevel,
+  isMaternelleMathLevel,
+  MATH_LEVELS,
+  MATERNELLE_MATH_LEVELS,
+} from "../../lib/gommettes/levels";
 import { buildMathPdf } from "../../lib/gommettes/pdf";
 import {
   assertMathCatalog,
@@ -256,4 +262,35 @@ test("les PDF élève et corrigé se construisent pour chaque mode", () => {
   assert.equal(dotPositions(0).length, 0);
   assert.equal(dotPositions(5).length, 5);
   assert.equal(dotPositions(12).length, 12);
+});
+
+test("Gommettes et dominos ne propose que la maternelle : PS, MS et GS", () => {
+  assert.deepEqual(
+    MATERNELLE_MATH_LEVELS.map((level) => level.label),
+    ["Petite section", "Moyenne section", "Grande section"],
+  );
+  for (const levelId of ["PS", "MS", "GS"] as const) {
+    assert.equal(isMaternelleMathLevel(levelId), true, levelId);
+    assert.ok(templatesForLevel(levelId).length > 0, levelId);
+  }
+  for (const levelId of ["CP", "CE1", "CE2"] as const) {
+    assert.equal(isMaternelleMathLevel(levelId), false, levelId);
+  }
+  const atelier = readFileSync("components/teacher/gommettes-atelier.tsx", "utf8");
+  assert.ok(atelier.includes("{MATERNELLE_MATH_LEVELS.map((item) => ("));
+  assert.equal(atelier.includes("{MATH_LEVELS.map((item) => ("), false);
+  assert.equal(atelier.includes("\u2014"), false);
+
+  // Anciennes créations en CP, CE1 ou CE2 : toujours lisibles et générables, sans plantage.
+  for (const levelId of ["CP", "CE1", "CE2"] as const) {
+    assert.equal(getMathLevel(levelId).id, levelId);
+    const template = templatesForLevel(levelId)[0];
+    const sheet = generateMathSheet({
+      templateId: template.id,
+      levelId,
+      seed: 1,
+      entitlements: teacherFicheEntitlements(),
+    });
+    assert.equal(sheet.levelId ?? levelId, levelId);
+  }
 });

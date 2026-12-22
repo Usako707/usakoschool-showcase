@@ -1,5 +1,7 @@
 import Link from "next/link";
 
+import { CookieChoicesButton } from "@/components/analytics/cookie-choices-button";
+
 const links = [
   { href: "/mentions-legales", label: "Mentions légales" },
   { href: "/cgv", label: "CGV" },
@@ -16,6 +18,7 @@ export function SiteFooter() {
             {link.label}
           </Link>
         ))}
+        <CookieChoicesButton />
       </nav>
       <p className="site-footer-note">UsakoSchool, fait avec soin pour la classe.</p>
     </footer>

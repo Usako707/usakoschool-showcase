@@ -1,4 +1,4 @@
-import { UPCOMING_PACK_LEVELS } from "@/lib/packs/ready-pdf-pack-filter";
+import { LevelWaitlistForm } from "@/components/packs/level-waitlist-form";
 
 const AVAILABLE_LEVELS = ["PS", "MS", "GS", "CP"] as const;
 
@@ -14,7 +14,8 @@ const chipStyle = {
   fontSize: "14px",
 } as const;
 
-// Bandeau de l'accueil : les niveaux déjà là, puis ceux qui arrivent (grisés, non cliquables).
+// Bandeau de l'accueil : les niveaux déjà là, puis ceux qui arrivent.
+// Ces derniers sont cliquables pour demander une alerte d'ouverture.
 export function UpcomingLevels() {
   return (
     <section
@@ -38,7 +39,7 @@ export function UpcomingLevels() {
         Le site grandit, niveau après niveau
       </h2>
       <p className="text-sm" style={{ color: "#64748b", margin: 0 }}>
-        De nouveaux niveaux arrivent bientôt pour le primaire.
+        De nouveaux niveaux arrivent bientôt. Clique sur l&apos;un d&apos;eux pour être prévenue.
       </p>
       <ul
         aria-label="Niveaux"
@@ -57,38 +58,8 @@ export function UpcomingLevels() {
             {level}
           </li>
         ))}
-        {UPCOMING_PACK_LEVELS.map((level) => (
-          <li
-            key={level}
-            style={{
-              ...chipStyle,
-              gap: "6px",
-              padding: "5px 6px 5px 14px",
-              background: "rgba(148,163,184,0.10)",
-              color: "#94a3b8",
-              border: "1px dashed rgba(148,163,184,0.55)",
-              cursor: "not-allowed",
-            }}
-          >
-            <span>{level}</span>
-            <span className="sr-only">, bientôt disponible</span>
-            <span
-              aria-hidden="true"
-              style={{
-                borderRadius: "999px",
-                padding: "2px 7px",
-                fontSize: "10px",
-                fontWeight: 700,
-                color: "#6b4d91",
-                background: "rgba(134,98,175,0.12)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Bientôt disponible
-            </span>
-          </li>
-        ))}
       </ul>
+      <LevelWaitlistForm />
     </section>
   );
 }

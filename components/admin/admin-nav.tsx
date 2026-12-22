@@ -21,6 +21,11 @@ const SECTIONS: { href: string; label: string; match: (path: string) => boolean 
   },
   { href: "/admin/forum", label: "Forum", match: (p) => p.startsWith("/admin/forum") },
   {
+    href: "/admin/liste-attente",
+    label: "Liste d'attente",
+    match: (p) => p.startsWith("/admin/liste-attente"),
+  },
+  {
     href: "/admin/teacher",
     label: "Espace maîtresse",
     match: (p) => p.startsWith("/admin/teacher"),

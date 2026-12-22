@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
 const fieldStyle = {
   padding: "10px 12px",
   borderRadius: "10px",
@@ -94,8 +95,7 @@ export function DeleteAccountForm() {
     >
       <label style={{ display: "flex", flexDirection: "column", gap: "6px", fontWeight: 600 }}>
         Ton mot de passe
-        <input
-          type="password"
+        <PasswordInput
           autoComplete="current-password"
           value={password}
           onChange={(event) => setPassword(event.target.value)}

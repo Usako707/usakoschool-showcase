@@ -15,7 +15,7 @@ export type MonPdfVariant = "eleve" | "corrige";
 
 export const MON_PDF_ATELIER_LABELS: Record<MonPdfAtelier, string> = {
   coloriage: "Coloriage mystère",
-  gommettes: "Maths",
+  gommettes: "Gommettes et dominos",
   vocabulaire: "Vocabulaire",
   lecture: "Lecture CP",
   "maths-cp": "Maths CP",

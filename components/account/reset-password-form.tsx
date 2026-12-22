@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { PasswordInput } from "@/components/ui/password-input";
 import {
   AuthCard,
   FormMessage,
@@ -94,9 +95,8 @@ export function ResetPasswordForm() {
             >
               Nouveau mot de passe
             </label>
-            <input
+            <PasswordInput
               id="password"
-              type="password"
               autoComplete="new-password"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
@@ -111,9 +111,8 @@ export function ResetPasswordForm() {
             <label htmlFor="confirm" className="text-sm font-semibold" style={{ color: "#1c2857" }}>
               Répète le mot de passe
             </label>
-            <input
+            <PasswordInput
               id="confirm"
-              type="password"
               autoComplete="new-password"
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}

@@ -26,7 +26,12 @@ import {
 } from "@/lib/fiches/creations";
 import { choicesFromSheet, customKindFor, type CustomMathChoices } from "@/lib/gommettes/custom";
 import { generateMathSheet } from "@/lib/gommettes/generate";
-import { MATH_LEVELS } from "@/lib/gommettes/levels";
+import {
+  getMathLevel,
+  isMaternelleMathLevel,
+  MATH_LEVELS,
+  MATERNELLE_MATH_LEVELS,
+} from "@/lib/gommettes/levels";
 import { MATH_TEMPLATES, templatesForLevel } from "@/lib/gommettes/templates";
 import type { FicheVariant, LevelId, MathSheet } from "@/lib/gommettes/types";
 
@@ -213,7 +218,7 @@ export function GommettesAtelier() {
             1. Le niveau
           </h2>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-            {MATH_LEVELS.map((item) => (
+            {MATERNELLE_MATH_LEVELS.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -229,8 +234,16 @@ export function GommettesAtelier() {
             ))}
           </div>
           <p className="text-xs" style={{ color: "#64748b", margin: "10px 0 0" }}>
-            Les nombres changent selon le niveau. Ils restent positifs, jamais négatifs.
+            Pour la maternelle : petite, moyenne et grande section. Les nombres changent selon le
+            niveau. Ils restent positifs, jamais négatifs.
           </p>
+          {!isMaternelleMathLevel(levelId) ? (
+            <p className="text-xs" style={{ color: "#6b4d91", margin: "6px 0 0" }}>
+              Cette création enregistrée est au niveau {getMathLevel(levelId).label}, un ancien
+              niveau qui n&apos;est plus proposé ici. Tu peux la garder et l&apos;imprimer, ou
+              choisir un niveau de maternelle pour continuer.
+            </p>
+          ) : null}
         </section>
 
         <section style={atelierCardStyle}>

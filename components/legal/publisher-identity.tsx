@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 
 export const PUBLISHER_NAME = "Usako BOURDON";
-export const PUBLISHER_EMAIL = "contact@usakoschool.fr";
+// L'adresse n'est jamais ecrite en entier : les robots collecteurs cherchent
+// le motif "@" dans le HTML des pages publiques. Un humain recompose sans peine.
+export const PUBLISHER_EMAIL_USER = "contact";
+export const PUBLISHER_EMAIL_DOMAIN = "usakoschool.fr";
 export const PUBLISHER_ADDRESS = "80 Allée des Eperons, 74330 Sillingy, France";
 export const PUBLISHER_SIREN = "989 210 521";
 export const PUBLISHER_STATUS = "Entrepreneur individuel (micro-entrepreneur)";
@@ -9,7 +12,11 @@ export const PUBLISHER_RCS = "Annecy 989 210 521 (immatriculée le 15/07/2025)";
 export const PUBLISHER_VAT = "TVA non applicable, art. 293 B du CGI";
 
 export function PublisherEmail() {
-  return <a href={`mailto:${PUBLISHER_EMAIL}`}>{PUBLISHER_EMAIL}</a>;
+  return (
+    <span translate="no">
+      {PUBLISHER_EMAIL_USER} [arobase] {PUBLISHER_EMAIL_DOMAIN}
+    </span>
+  );
 }
 
 export function PublisherIdentityList({ children }: { children?: ReactNode }) {

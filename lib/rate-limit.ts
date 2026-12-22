@@ -23,6 +23,7 @@ export type RateAction =
   | "sponsorship"
   | "resource_keep_copy"
   | "purchase_resend"
+  | "level_waitlist"
   | "login_failure";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -48,6 +49,12 @@ const LIMITS: Record<
     hourMessage:
       "Tu as atteint la limite de demandes de contact pour cette heure. Réessaie plus tard.",
     dayMessage: "Tu as atteint la limite de demandes de contact pour aujourd'hui. Réessaie demain.",
+  },
+  level_waitlist: {
+    ip: { hour: 8, day: 20, minIntervalMs: 5_000 },
+    hourMessage: "Trop de demandes depuis cette connexion. Réessaie plus tard.",
+    dayMessage: "Trop de demandes depuis cette connexion aujourd'hui. Réessaie demain.",
+    intervalMessage: "Patiente quelques secondes avant une nouvelle demande.",
   },
   register: {
     ip: { hour: 10, day: 30, minIntervalMs: 15_000 },

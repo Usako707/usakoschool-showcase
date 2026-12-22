@@ -884,3 +884,22 @@ model SchoolMember {
   @@map("school_members")
 }
 
+
+// Visiteur qui demande a etre prevenu de l'ouverture d'un niveau pas encore au
+// catalogue (CE1 a CM2). Deux consentements distincts et traces separement :
+// l'alerte du niveau demande, et la lettre d'information, qui reste facultative.
+model LevelWaitlist {
+  id                BigInt    @id @default(autoincrement()) @db.UnsignedBigInt
+  email             String    @db.VarChar(191)
+  level             String    @db.VarChar(8)
+  newsletterConsent Boolean   @default(false) @map("newsletter_consent")
+  consentAt         DateTime  @default(now()) @map("consent_at")
+  consentIp         String?   @map("consent_ip") @db.VarChar(64)
+  notifiedAt        DateTime? @map("notified_at")
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  @@unique([email, level], map: "uq_level_waitlist_email_level")
+  @@index([level, notifiedAt], map: "idx_level_waitlist_level_pending")
+  @@index([newsletterConsent], map: "idx_level_waitlist_newsletter")
+  @@map("level_waitlist")
+}

@@ -11,6 +11,8 @@ import {
   ACCESS_LABELS,
   HOME_BLOCKS,
   MENU_GROUPS,
+  MATERNELLE_ENTRIES,
+  CP_ENTRIES,
   CLASSE_MENU_TITLE,
   type AtelierEntry,
 } from "../../lib/navigation/atelier-nav";
@@ -32,11 +34,39 @@ test("l'accueil a 3 blocs et reprend Lecture CP et Maths CP", () => {
   assert.equal(new Set(hrefs).size, hrefs.length);
 });
 
-test("le menu Mon atelier a 2 groupes de fiches et de jeux, Dobble inclus", () => {
+test("le menu Mon atelier est rangé par niveau : Maternelle, CP, puis Jeux à composer", () => {
   assert.deepEqual(
-    MENU_GROUPS.map((group) => group.title),
-    ["Créer une fiche", "Jeux à composer"],
+    MENU_GROUPS.map((group) => [group.title, group.entries.map((entry) => entry.label)]),
+    [
+      ["Maternelle (PS · MS · GS)", ["Gommettes et dominos", "Vocabulaire", "Coloriage mystère"]],
+      ["CP", ["Lecture CP", "Maths CP"]],
+      ["Jeux à composer", ["Packs de jeux", "Dobble"]],
+    ],
   );
+  // Les routes ne changent pas, seul le rangement et le nom « Maths » changent.
+  assert.deepEqual(
+    MENU_GROUPS.flatMap((group) => group.entries.map((entry) => entry.href)),
+    [
+      "/teacher/gommettes",
+      "/teacher/vocabulaire",
+      "/teacher/coloriages",
+      "/teacher/lecture",
+      "/teacher/maths-cp",
+      "/teacher/packs",
+      "/teacher/packs/dobble",
+    ],
+  );
+  // Les titres de groupe servent de clés React : ils doivent être uniques.
+  const titles = MENU_GROUPS.map((group) => group.title);
+  assert.equal(new Set(titles).size, titles.length);
+  assert.deepEqual(MATERNELLE_ENTRIES, MENU_GROUPS[0].entries);
+  assert.deepEqual(CP_ENTRIES, MENU_GROUPS[1].entries);
+  // Le menu déroulant et le menu mobile lisent la même liste MENU_GROUPS.
+  const header = readFileSync("components/navigation/site-header.tsx", "utf8");
+  assert.ok(header.includes("MENU_GROUPS.map("));
+  assert.ok(header.includes("...atelierGroups,"));
+  assert.ok(header.includes("{renderDesktopGroups(atelierGroups)}"));
+  assert.equal(header.includes("Créer une fiche"), false);
   const menuHrefs = MENU_GROUPS.flatMap((group) => group.entries.map((entry) => entry.href));
   assert.ok(menuHrefs.includes("/teacher/packs/dobble"));
   // Tout ce qui est au menu est aussi sur l'accueil (même source de vérité).
@@ -67,13 +97,15 @@ test("les libellés du menu et des cartes sont les mêmes partout", () => {
   const labels = allEntries().map((entry) => entry.label);
   for (const expected of [
     "Coloriage mystère",
-    "Maths",
+    "Gommettes et dominos",
     "Maths CP",
     "Lecture CP",
     "Trombinoscope",
   ]) {
     assert.ok(labels.includes(expected), expected);
   }
+  // Plus de « Maths » tout court, qui se confondait avec « Maths CP ».
+  assert.equal(labels.includes("Maths"), false);
   const header = readFileSync("components/navigation/site-header.tsx", "utf8");
   assert.ok(header.includes('label: "Mes documents"'));
   assert.equal(header.includes('label: "Ressources"'), false);
@@ -177,13 +209,16 @@ test("/teacher est une vraie page d'entrée avec les 3 blocs", () => {
 
 test("les niveaux CE1, CE2, CM1 et CM2 sont annoncés en Bientôt disponible", () => {
   const filters = readFileSync("components/packs/pack-search-filters.tsx", "utf8");
-  const home = readFileSync("components/packs/upcoming-levels.tsx", "utf8");
+  const home = readFileSync("components/packs/level-waitlist-form.tsx", "utf8");
   for (const source of [filters, home]) {
     assert.ok(source.includes("UPCOMING_PACK_LEVELS"));
     assert.ok(source.includes("Bientôt disponible"));
     assert.ok(/aria-disabled="true"|bientôt disponible/.test(source));
     assert.equal(source.includes("\u2014"), false);
   }
+  const bandeau = readFileSync("components/packs/upcoming-levels.tsx", "utf8");
+  assert.ok(bandeau.includes("<LevelWaitlistForm />"));
+  assert.equal(bandeau.includes("\u2014"), false);
   assert.ok(readFileSync("app/page.tsx", "utf8").includes("<UpcomingLevels />"));
   const lib = readFileSync("lib/packs/ready-pdf-pack-filter.ts", "utf8");
   assert.ok(lib.includes('["CE1", "CE2", "CM1", "CM2"]'));

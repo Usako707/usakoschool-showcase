@@ -65,6 +65,19 @@ export const MATH_LEVELS: readonly LevelDefinition[] = [
   },
 ];
 
+// Gommettes et dominos est un atelier de maternelle : seules PS, MS et GS sont proposées
+// pour créer une nouvelle fiche. CP, CE1 et CE2 restent connus pour relire et imprimer
+// les anciennes créations enregistrées avec ces niveaux.
+export const MATERNELLE_MATH_LEVEL_IDS: readonly LevelId[] = ["PS", "MS", "GS"];
+
+export const MATERNELLE_MATH_LEVELS: readonly LevelDefinition[] = MATH_LEVELS.filter((level) =>
+  MATERNELLE_MATH_LEVEL_IDS.includes(level.id),
+);
+
+export function isMaternelleMathLevel(levelId: LevelId): boolean {
+  return MATERNELLE_MATH_LEVEL_IDS.includes(levelId);
+}
+
 const BY_ID = new Map(MATH_LEVELS.map((level) => [level.id, level]));
 
 export function getMathLevel(levelId: LevelId): LevelDefinition {
